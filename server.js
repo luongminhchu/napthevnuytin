@@ -1,317 +1,172 @@
-"use strict";
-
-const path = require("path");
-const fs = require("fs");
-const http = require("http");
 const express = require("express");
-const helmet = require("helmet");
 const session = require("express-session");
-const SQLiteStoreFactory = require("connect-sqlite3");
-const Database = require("better-sqlite3");
+const PgSession = require("connect-pg-simple")(session);
+const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
+const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
-const { Server } = require("socket.io");
-
-const PORT = Number(process.env.PORT || 3000);
-const SESSION_SECRET = process.env.SESSION_SECRET;
-const STARTING_COINS = Math.max(100, Number(process.env.STARTING_COINS || 10000));
-const ROUND_SECONDS = Math.max(15, Number(process.env.ROUND_SECONDS || 25));
-const BETTING_SECONDS = Math.min(ROUND_SECONDS - 5, Math.max(5, Number(process.env.BETTING_SECONDS || 18)));
-
-if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
-  console.error("Set SESSION_SECRET to a random string of at least 32 characters. See .env.example");
-  process.exit(1);
-}
-
-const dataDir = path.join(__dirname, "data");
-fs.mkdirSync(dataDir, { recursive: true });
-const db = new Database(path.join(dataDir, "taixiu.sqlite"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL COLLATE NOCASE UNIQUE,
-    password_hash TEXT NOT NULL,
-    coins INTEGER NOT NULL DEFAULT 10000 CHECK(coins >= 0),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS rounds (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    room TEXT NOT NULL,
-    dice1 INTEGER,
-    dice2 INTEGER,
-    dice3 INTEGER,
-    total INTEGER,
-    outcome TEXT CHECK(outcome IN ('TAI','XIU')),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS bets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL REFERENCES users(id),
-    round_id INTEGER NOT NULL REFERENCES rounds(id),
-    room TEXT NOT NULL,
-    choice TEXT NOT NULL CHECK(choice IN ('TAI','XIU')),
-    amount INTEGER NOT NULL CHECK(amount > 0),
-    won INTEGER NOT NULL DEFAULT 0,
-    payout INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(user_id, round_id)
-  );
-  CREATE INDEX IF NOT EXISTS idx_bets_round ON bets(round_id);
-  CREATE INDEX IF NOT EXISTS idx_rounds_created ON rounds(created_at);
-`);
+const crypto = require("crypto");
+const path = require("path");
 
 const app = express();
+const PORT = process.env.PORT || 3000;
+const DATABASE_URL = process.env.DATABASE_URL;
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+if (!DATABASE_URL) throw new Error("Missing DATABASE_URL");
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
+if (!ADMIN_USERNAME || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12) {
+  throw new Error("Set ADMIN_USERNAME and ADMIN_PASSWORD (at least 12 characters)");
+}
+
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false }
+});
+
 app.set("trust proxy", 1);
-const server = http.createServer(app);
-const io = new Server(server);
-
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false }));
-
-const SQLiteStore = SQLiteStoreFactory(session);
-const sessionMiddleware = session({
-  store: new SQLiteStore({ db: "sessions.sqlite", dir: dataDir, table: "sessions" }),
+app.use(session({
+  store: new PgSession({ pool, tableName: "user_sessions", createTableIfMissing: true }),
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  }
-});
-app.use(sessionMiddleware);
-io.engine.use(sessionMiddleware);
+  cookie: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 7*24*60*60*1000 }
+}));
+app.use("/api", rateLimit({ windowMs: 60*1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
 
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
-const requireAuth = (req, res, next) => {
-  if (!req.session.userId) return res.status(401).json({ error: "Vui lòng đăng nhập." });
-  next();
-};
-
-app.use(express.static(path.join(__dirname, "public")));
-
-app.post("/api/register", authLimiter, async (req, res) => {
-  const username = String(req.body.username || "").trim();
-  const password = String(req.body.password || "");
-  if (!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {
-    return res.status(400).json({ error: "Tên tài khoản gồm 3–18 ký tự: chữ, số hoặc dấu gạch dưới." });
+async function initDb() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id BIGSERIAL PRIMARY KEY,
+      username VARCHAR(24) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      role VARCHAR(10) NOT NULL DEFAULT 'player' CHECK (role IN ('player','admin')),
+      coins BIGINT NOT NULL DEFAULT 0 CHECK (coins >= 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS credit_logs (
+      id BIGSERIAL PRIMARY KEY,
+      admin_id BIGINT NOT NULL REFERENCES users(id),
+      user_id BIGINT NOT NULL REFERENCES users(id),
+      amount BIGINT NOT NULL,
+      balance_after BIGINT NOT NULL,
+      note VARCHAR(200) NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS game_logs (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id),
+      game VARCHAR(40) NOT NULL,
+      stake BIGINT NOT NULL,
+      result VARCHAR(100) NOT NULL,
+      change_amount BIGINT NOT NULL,
+      balance_after BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  const admin = await pool.query("SELECT id FROM users WHERE username=$1", [ADMIN_USERNAME]);
+  const hash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+  if (admin.rowCount) {
+    await pool.query("UPDATE users SET role='admin', password_hash=$1 WHERE username=$2", [hash, ADMIN_USERNAME]);
+  } else {
+    await pool.query("INSERT INTO users(username,password_hash,role,coins) VALUES($1,$2,'admin',0)", [ADMIN_USERNAME, hash]);
   }
-  if (password.length < 8 || password.length > 72) {
-    return res.status(400).json({ error: "Mật khẩu phải dài từ 8 đến 72 ký tự." });
-  }
+}
+const cleanUser = u => ({ id: Number(u.id), username: u.username, role: u.role, coins: Number(u.coins) });
+function auth(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Vui lòng đăng nhập"}); next(); }
+function admin(req,res,next){ if(!req.session.user || req.session.user.role!=="admin") return res.status(403).json({error:"Chỉ Admin được phép"}); next(); }
+function validUsername(s){ return typeof s==="string" && /^[a-zA-Z0-9_]{4,24}$/.test(s); }
+
+app.post("/api/register", async (req,res) => {
+  const {username,password} = req.body || {};
+  if(!validUsername(username)) return res.status(400).json({error:"Tên tài khoản gồm 4-24 ký tự chữ, số hoặc _"});
+  if(typeof password!=="string" || password.length<8 || password.length>72) return res.status(400).json({error:"Mật khẩu phải từ 8 đến 72 ký tự"});
   try {
-    const hash = await bcrypt.hash(password, 12);
-    const result = db.prepare("INSERT INTO users (username, password_hash, coins) VALUES (?, ?, ?)")
-      .run(username, hash, STARTING_COINS);
-    req.session.userId = Number(result.lastInsertRowid);
-    req.session.username = username;
-    res.json({ user: { id: Number(result.lastInsertRowid), username, coins: STARTING_COINS } });
-  } catch (err) {
-    if (String(err.code).includes("SQLITE_CONSTRAINT")) return res.status(409).json({ error: "Tên tài khoản đã được sử dụng." });
-    console.error(err);
-    res.status(500).json({ error: "Không thể tạo tài khoản." });
-  }
+    const hash=await bcrypt.hash(password,12);
+    const q=await pool.query("INSERT INTO users(username,password_hash,coins,role) VALUES($1,$2,0,'player') RETURNING id,username,role,coins",[username,hash]);
+    req.session.user=cleanUser(q.rows[0]);
+    res.json({user:req.session.user,message:"Đăng ký thành công. Tài khoản đang có 0 xu và chờ Admin cấp xu."});
+  } catch(e){ if(e.code==="23505") return res.status(409).json({error:"Tên tài khoản đã tồn tại"}); console.error(e); res.status(500).json({error:"Không thể đăng ký lúc này"}); }
 });
-
-app.post("/api/login", authLimiter, async (req, res) => {
-  const username = String(req.body.username || "").trim();
-  const password = String(req.body.password || "");
-  const user = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-    return res.status(401).json({ error: "Tên tài khoản hoặc mật khẩu không đúng." });
-  }
-  req.session.regenerate((err) => {
-    if (err) return res.status(500).json({ error: "Không thể tạo phiên đăng nhập." });
-    req.session.userId = user.id;
-    req.session.username = user.username;
-    req.session.save((saveErr) => {
-      if (saveErr) return res.status(500).json({ error: "Không thể lưu phiên đăng nhập." });
-      res.json({ user: { id: user.id, username: user.username, coins: user.coins } });
+app.post("/api/login", async (req,res)=>{
+  const {username,password}=req.body||{};
+  if(typeof username!=="string" || typeof password!=="string") return res.status(400).json({error:"Thiếu tài khoản hoặc mật khẩu"});
+  try {
+    const q=await pool.query("SELECT * FROM users WHERE username=$1",[username]);
+    if(!q.rowCount || !(await bcrypt.compare(password,q.rows[0].password_hash))) return res.status(401).json({error:"Sai tài khoản hoặc mật khẩu"});
+    req.session.regenerate(err=>{
+      if(err) return res.status(500).json({error:"Không thể tạo phiên đăng nhập"});
+      req.session.user=cleanUser(q.rows[0]);
+      req.session.save(e=> e ? res.status(500).json({error:"Lỗi phiên đăng nhập"}) : res.json({user:req.session.user}));
     });
-  });
+  } catch(e){ console.error(e); res.status(500).json({error:"Lỗi máy chủ"}); }
+});
+app.post("/api/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
+app.get("/api/me",auth,async(req,res)=>{
+  const q=await pool.query("SELECT id,username,role,coins FROM users WHERE id=$1",[req.session.user.id]);
+  if(!q.rowCount){req.session.destroy(()=>{});return res.status(401).json({error:"Tài khoản không tồn tại"});}
+  req.session.user=cleanUser(q.rows[0]); res.json({user:req.session.user});
+});
+app.get("/api/leaderboard",auth,async(req,res)=>{
+  const q=await pool.query("SELECT username,coins FROM users WHERE role='player' ORDER BY coins DESC, created_at ASC LIMIT 20");
+  res.json({items:q.rows.map(x=>({username:x.username,coins:Number(x.coins)}))});
+});
+app.get("/api/history",auth,async(req,res)=>{
+  const q=await pool.query("SELECT game,stake,result,change_amount,balance_after,created_at FROM game_logs WHERE user_id=$1 ORDER BY id DESC LIMIT 30",[req.session.user.id]);
+  res.json({items:q.rows.map(x=>({...x,stake:Number(x.stake),change_amount:Number(x.change_amount),balance_after:Number(x.balance_after)}))});
+});
+app.get("/api/admin/users",admin,async(req,res)=>{
+  const q=await pool.query("SELECT id,username,coins,created_at FROM users WHERE role='player' ORDER BY created_at DESC LIMIT 300");
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id),coins:Number(x.coins)}))});
+});
+app.post("/api/admin/credits",admin,async(req,res)=>{
+  const userId=Number(req.body.userId), amount=Number(req.body.amount), note=String(req.body.note||"").slice(0,200);
+  if(!Number.isSafeInteger(userId)||!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000000) return res.status(400).json({error:"Số xu hoặc tài khoản không hợp lệ"});
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const q=await client.query("SELECT id,coins FROM users WHERE id=$1 AND role='player' FOR UPDATE",[userId]);
+    if(!q.rowCount) throw new Error("Không tìm thấy người chơi");
+    const next=Number(q.rows[0].coins)+amount;
+    if(next<0) throw new Error("Số dư không thể âm");
+    await client.query("UPDATE users SET coins=$1 WHERE id=$2",[next,userId]);
+    await client.query("INSERT INTO credit_logs(admin_id,user_id,amount,balance_after,note) VALUES($1,$2,$3,$4,$5)",[req.session.user.id,userId,amount,next,note]);
+    await client.query("COMMIT");
+    res.json({ok:true,balance:next});
+  } catch(e){ await client.query("ROLLBACK"); res.status(400).json({error:e.message}); }
+  finally {client.release();}
+});
+app.get("/api/admin/logs",admin,async(req,res)=>{
+  const q=await pool.query(`SELECT l.amount,l.balance_after,l.note,l.created_at,u.username AS player,a.username AS admin
+    FROM credit_logs l JOIN users u ON u.id=l.user_id JOIN users a ON a.id=l.admin_id ORDER BY l.id DESC LIMIT 100`);
+  res.json({items:q.rows.map(x=>({...x,amount:Number(x.amount),balance_after:Number(x.balance_after)}))});
 });
 
-app.post("/api/logout", requireAuth, (req, res) => {
-  req.session.destroy(() => {
-    res.clearCookie("connect.sid");
-    res.json({ ok: true });
-  });
+// Chỉ dùng xu ảo trong hệ thống, không có nạp/rút hay quy đổi tiền thật.
+app.post("/api/games/taixiu",auth,async(req,res)=>{
+  const stake=Number(req.body.stake), choice=req.body.choice;
+  if(!Number.isSafeInteger(stake)||stake<1||stake>1000000||!["tai","xiu"].includes(choice)) return res.status(400).json({error:"Mức xu hoặc lựa chọn không hợp lệ"});
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const q=await client.query("SELECT coins FROM users WHERE id=$1 FOR UPDATE",[req.session.user.id]);
+    if(!q.rowCount || Number(q.rows[0].coins)<stake) throw new Error("Không đủ xu. Hãy liên hệ Admin để được cấp xu.");
+    const dice=[1,2,3].map(()=>crypto.randomInt(1,7)), total=dice.reduce((a,b)=>a+b,0);
+    const outcome=total>=11?"tai":"xiu", win=outcome===choice, change=win?stake:-stake, balance=Number(q.rows[0].coins)+change;
+    await client.query("UPDATE users SET coins=$1 WHERE id=$2",[balance,req.session.user.id]);
+    await client.query("INSERT INTO game_logs(user_id,game,stake,result,change_amount,balance_after) VALUES($1,'Tài Xỉu',$2,$3,$4,$5)",[req.session.user.id,stake,`${dice.join(" - ")} (${total}) · ${outcome.toUpperCase()}`,change,balance]);
+    await client.query("COMMIT");
+    req.session.user.coins=balance;
+    res.json({dice,total,outcome,win,change,balance});
+  } catch(e){await client.query("ROLLBACK");res.status(400).json({error:e.message});}
+  finally{client.release();}
 });
 
-app.get("/api/me", requireAuth, (req, res) => {
-  const user = db.prepare("SELECT id, username, coins FROM users WHERE id = ?").get(req.session.userId);
-  if (!user) return res.status(401).json({ error: "Tài khoản không tồn tại." });
-  res.json({ user });
-});
-
-app.get("/api/leaderboard", (req, res) => {
-  const rows = db.prepare("SELECT username, coins FROM users ORDER BY coins DESC, username ASC LIMIT 10").all();
-  res.json({ leaderboard: rows });
-});
-
-app.get("/api/history", (req, res) => {
-  const rows = db.prepare(`
-    SELECT id, dice1, dice2, dice3, total, outcome, created_at
-    FROM rounds WHERE outcome IS NOT NULL ORDER BY id DESC LIMIT 15
-  `).all();
-  res.json({ history: rows });
-});
-
-const ROOM = "san-chinh";
-let currentRound = null;
-let roundTimer = null;
-let countdownTimer = null;
-
-function getUser(userId) {
-  return db.prepare("SELECT id, username, coins FROM users WHERE id = ?").get(userId);
-}
-function publicRound() {
-  if (!currentRound) return null;
-  return {
-    id: currentRound.id,
-    room: ROOM,
-    status: currentRound.status,
-    secondsLeft: Math.max(0, Math.ceil((currentRound.endsAt - Date.now()) / 1000)),
-    bettingOpen: currentRound.status === "BETTING"
-  };
-}
-function broadcastState() {
-  io.to(ROOM).emit("round:state", publicRound());
-}
-function startRound() {
-  const created = db.prepare("INSERT INTO rounds (room, dice1, dice2, dice3, total, outcome) VALUES (?, NULL, NULL, NULL, NULL, NULL)").run(ROOM);
-  const id = Number(created.lastInsertRowid);
-  currentRound = {
-    id,
-    status: "BETTING",
-    startsAt: Date.now(),
-    bettingEndsAt: Date.now() + BETTING_SECONDS * 1000,
-    endsAt: Date.now() + ROUND_SECONDS * 1000
-  };
-  io.to(ROOM).emit("round:new", publicRound());
-  broadcastState();
-
-  clearInterval(countdownTimer);
-  countdownTimer = setInterval(() => {
-    if (!currentRound) return;
-    io.to(ROOM).emit("round:tick", publicRound());
-    if (currentRound.status === "BETTING" && Date.now() >= currentRound.bettingEndsAt) {
-      currentRound.status = "LOCKED";
-      io.to(ROOM).emit("round:locked", { roundId: currentRound.id });
-      broadcastState();
-    }
-  }, 1000);
-
-  clearTimeout(roundTimer);
-  roundTimer = setTimeout(resolveRound, ROUND_SECONDS * 1000);
-}
-const updateRoundResult = db.prepare("UPDATE rounds SET dice1 = ?, dice2 = ?, dice3 = ?, total = ?, outcome = ? WHERE id = ?");
-const updateCoins = db.prepare("UPDATE users SET coins = coins + ? WHERE id = ?");
-const settleBet = db.prepare("UPDATE bets SET won = ?, payout = ? WHERE id = ?");
-const settleRound = db.transaction((dice, total, outcome, roundId) => {
-  updateRoundResult.run(dice[0], dice[1], dice[2], total, outcome, roundId);
-  const bets = db.prepare("SELECT * FROM bets WHERE round_id = ?").all(roundId);
-  for (const bet of bets) {
-    const won = bet.choice === outcome;
-    // A winning bet returns stake plus an equal virtual-coin reward.
-    const payout = won ? bet.amount * 2 : 0;
-    if (payout) updateCoins.run(payout, bet.user_id);
-    settleBet.run(won ? 1 : 0, payout, bet.id);
-  }
-  return { bets };
-});
-function resolveRound() {
-  if (!currentRound || currentRound.status === "RESOLVED") return;
-  currentRound.status = "RESOLVED";
-  const dice = [1, 2, 3].map(() => Math.floor(Math.random() * 6) + 1);
-  const total = dice.reduce((a, b) => a + b, 0);
-  // Standard simplified rule: 4–10 = Xỉu, 11–17 = Tài.
-  // Triple results are treated as their total's side in this casual demo.
-  const outcome = total >= 11 ? "TAI" : "XIU";
-  const settlement = settleRound(dice, total, outcome, currentRound.id);
-  const result = { roundId: currentRound.id, dice, total, outcome, playersSettled: settlement.bets.length };
-  io.to(ROOM).emit("round:result", result);
-  for (const bet of settlement.bets) {
-    const user = getUser(bet.user_id);
-    io.to(`user:${bet.user_id}`).emit("wallet:update", { coins: user ? user.coins : 0 });
-  }
-  broadcastLeaderboard();
-  clearInterval(countdownTimer);
-  setTimeout(startRound, 5000);
-}
-function broadcastLeaderboard() {
-  const leaderboard = db.prepare("SELECT username, coins FROM users ORDER BY coins DESC, username ASC LIMIT 10").all();
-  io.to(ROOM).emit("leaderboard:update", leaderboard);
-}
-
-const placeBetTransaction = db.transaction((userId, roundId, choice, amount) => {
-  const user = getUser(userId);
-  if (!user) throw new Error("Tài khoản không tồn tại.");
-  if (user.coins < amount) throw new Error("Bạn không đủ xu.");
-  const bet = db.prepare("INSERT INTO bets (user_id, round_id, room, choice, amount) VALUES (?, ?, ?, ?, ?)")
-    .run(userId, roundId, ROOM, choice, amount);
-  updateCoins.run(-amount, userId);
-  return { betId: Number(bet.lastInsertRowid), coins: user.coins - amount };
-});
-
-io.on("connection", (socket) => {
-  const userId = socket.request.session?.userId;
-  if (!userId) {
-    socket.disconnect(true);
-    return;
-  }
-  const user = getUser(userId);
-  if (!user) {
-    socket.disconnect(true);
-    return;
-  }
-
-  socket.join(ROOM);
-  socket.join(`user:${userId}`);
-  socket.emit("wallet:update", { coins: user.coins });
-  socket.emit("round:state", publicRound());
-  socket.emit("leaderboard:update", db.prepare("SELECT username, coins FROM users ORDER BY coins DESC LIMIT 10").all());
-
-  socket.on("bet:place", (payload, ack) => {
-    const reply = typeof ack === "function" ? ack : () => {};
-    try {
-      if (!currentRound || currentRound.status !== "BETTING" || Date.now() >= currentRound.bettingEndsAt) {
-        throw new Error("Đã hết thời gian đặt xu cho phiên này.");
-      }
-      const choice = String(payload?.choice || "").toUpperCase();
-      const amount = Number(payload?.amount);
-      if (!["TAI", "XIU"].includes(choice)) throw new Error("Lựa chọn không hợp lệ.");
-      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) throw new Error("Mức cược phải từ 1 đến 1.000.000 xu.");
-      const existing = db.prepare("SELECT id FROM bets WHERE user_id = ? AND round_id = ?").get(userId, currentRound.id);
-      if (existing) throw new Error("Bạn đã đặt xu trong phiên này rồi.");
-      const result = placeBetTransaction(userId, currentRound.id, choice, amount);
-      reply({ ok: true, coins: result.coins });
-      io.to(`user:${userId}`).emit("wallet:update", { coins: result.coins });
-      io.to(ROOM).emit("room:activity", { username: user.username, message: `đã tham gia phiên ${currentRound.id}` });
-    } catch (err) {
-      reply({ ok: false, error: err.message || "Không thể đặt xu." });
-    }
-  });
-});
-
-app.get("/api/room", requireAuth, (req, res) => {
-  res.json({ room: ROOM, round: publicRound(), bettingSeconds: BETTING_SECONDS });
-});
-
-server.listen(PORT, () => {
-  console.log(`Tai Xiu server running at http://localhost:${PORT}`);
-  if (!currentRound) startRound();
-});
-
-process.on("SIGINT", () => {
-  clearInterval(countdownTimer);
-  clearTimeout(roundTimer);
-  db.close();
-  process.exit(0);
-});
+app.use(express.static(path.join(__dirname,"public")));
+app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
+initDb().then(()=>app.listen(PORT,()=>console.log(`LLWIN running on ${PORT}`))).catch(e=>{console.error(e);process.exit(1);});
