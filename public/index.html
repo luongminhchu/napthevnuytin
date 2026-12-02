@@ -1,228 +1,337 @@
-
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#100d0a">
-  <title>Hội Quán Tài Xỉu — Xu ảo</title>
-  <style>
-    :root{--bg:#100d0a;--panel:#1b1712;--panel2:#241d15;--gold:#f4c65e;--gold2:#ffe6a0;--red:#a92727;--text:#f8f1df;--muted:#b8ad98;--line:#443724;--green:#4dc58a}
-    *{box-sizing:border-box}
-    body{margin:0;background:radial-gradient(ellipse at top,#332313 0,#100d0a 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
-    button,input{font:inherit}
-    button{cursor:pointer}
-    .wrap{max-width:1050px;margin:auto;padding:18px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 18px;border-bottom:1px solid var(--line)}
-    .brand{display:flex;align-items:center;gap:10px}.logo{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe7a0,#b77a16);color:#241607;font-size:23px;font-weight:900;box-shadow:0 0 24px #f4c65e44}
-    h1{font-size:20px;margin:0;color:var(--gold2);letter-spacing:.5px}.sub{font-size:11px;color:var(--muted);letter-spacing:1.5px}
-    .pill{border:1px solid #6b542c;background:#211a10;color:var(--gold2);padding:7px 11px;border-radius:30px;font-size:12px}
-    .notice{margin:16px 0;padding:10px 13px;border:1px solid #665026;background:#261d0e;border-radius:12px;color:#f4d994;font-size:13px}
-    .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:16px;margin-top:16px}
-    .panel{background:linear-gradient(160deg,#241e16,#17130f);border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 12px 32px #0005}
-    .panel h2{font-size:16px;margin:0 0 13px;color:var(--gold2)}
-    .auth{max-width:440px;margin:28px auto}.tabs{display:flex;gap:8px;margin-bottom:15px}.tabs button{flex:1}
-    .btn{border:1px solid #71592c;background:#302415;color:var(--gold2);padding:11px 14px;border-radius:11px;font-weight:700}
-    .btn.primary{background:linear-gradient(135deg,#f6d77d,#c48a2a);border:0;color:#241708}
-    .btn.red{background:linear-gradient(135deg,#c33c32,#7e1717);border:1px solid #d65b4f;color:white}
-    .btn:disabled{opacity:.45;cursor:not-allowed}
-    .field{display:grid;gap:6px;margin:11px 0;color:var(--muted);font-size:13px}
-    input{width:100%;background:#100e0b;color:var(--text);border:1px solid #55442c;border-radius:10px;padding:12px;outline:none}
-    input:focus{border-color:var(--gold)}
-    .muted{color:var(--muted)}.small{font-size:12px}.error{color:#ff9288;min-height:22px;margin-top:8px}
-    .wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#17120c;border:1px solid #5d4928;border-radius:13px;padding:12px;margin-bottom:15px}
-    .coins{font-size:22px;font-weight:900;color:var(--gold2)}.roundtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .roundno{color:var(--muted);font-size:12px}.timer{font-size:28px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
-    .dicearea{display:flex;justify-content:center;gap:13px;padding:22px 0}
-    .die{width:62px;height:62px;border-radius:14px;background:linear-gradient(145deg,#fff9e8,#d9c59a);color:#241a0e;display:grid;place-items:center;font-size:35px;font-weight:900;box-shadow:0 5px 0 #806b48,0 9px 18px #0008}
-    .result{text-align:center;color:var(--gold2);font-weight:800;min-height:28px}
-    .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-    .choice{padding:17px 8px;border-radius:13px;font-size:19px;font-weight:900;letter-spacing:1px}
-    .choice.tai{background:linear-gradient(145deg,#bd342c,#791a18);border:1px solid #e05d4e;color:white}
-    .choice.xiu{background:linear-gradient(145deg,#d7a83d,#8a5d16);border:1px solid #f5d47a;color:#241708}
-    .choice.selected{outline:3px solid var(--gold2);outline-offset:2px}
-    .amounts{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.amounts button{padding:7px 11px;border-radius:20px;border:1px solid #5c4a2d;background:#17120c;color:var(--gold2)}
-    .amounts button.active{background:#f1ce73;color:#211608}
-    .betrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
-    .betrow input{min-width:0}
-    .list{display:grid;gap:9px}.item{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #3a3022;padding:8px 0;font-size:13px}.item:last-child{border:0}
-    .badge{color:var(--gold);font-size:11px}.hidden{display:none!important}
-    footer{text-align:center;color:#887d6b;font-size:11px;padding:25px 0}
-    @media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:13px}.panel{padding:14px}header{align-items:flex-start}.timer{font-size:24px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>LLWIN | Sảnh giải trí</title>
+<style>
+:root{--gold:#f5c84c;--red:#d52b35;--bg:#090909;--panel:#171717;--muted:#aaa}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#30220c,#101010 45%,#070707);color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+header{position:sticky;top:0;background:#080808ed;border-bottom:1px solid #72551b;padding:12px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
+.logo{font-size:27px;font-weight:1000;letter-spacing:2px;color:var(--gold)}
+.logo span{color:white}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#ffe58b,#d99a20);color:#111}
+button.secondary{background:#303030;color:white;border:1px solid #555}
+button.red{background:linear-gradient(135deg,#f34b51,#9d101b);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1100px;margin:auto;padding:22px 15px 50px}
+.hero{padding:26px 22px;border:1px solid #78591e;border-radius:18px;background:linear-gradient(110deg,#281b08,#15110b 60%,#3a0d12)}
+.hero h1{font-size:clamp(28px,6vw,46px);margin:0 0 8px;color:var(--gold)}
+.hero p{color:#ddd;line-height:1.5;margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel{background:linear-gradient(145deg,#1d1d1d,#111);border:1px solid #393025;border-radius:15px;padding:17px;margin-top:17px}
+.balance{color:var(--gold);font-size:23px;font-weight:900}
+.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs button{background:#242424;color:#eee;border:1px solid #484848}
+.tabs button.active{background:var(--gold);color:#111}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
+.game{background:linear-gradient(145deg,#242018,#151515);border:1px solid #55421e;border-radius:14px;padding:18px;min-height:140px}
+.game .emoji{font-size:30px}
+.game h3{margin:8px 0;color:var(--gold)}
+.game p{color:#bbb;font-size:13px;min-height:32px}
+.game button{width:100%}
+input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #51452f;background:#0c0c0c;color:white;margin:6px 0 12px}
+label{font-size:13px;color:#ddd}
+form{max-width:420px}
+h2{color:var(--gold);margin:0 0 12px}
+.hidden{display:none!important}
+.notice{padding:12px;border-radius:9px;background:#29210f;color:#f7d77a;margin:10px 0;font-size:14px}
+.error{background:#391418;color:#ffb7b7}
+.success{background:#12301f;color:#b9ffd1}
+.dice{font-size:35px;letter-spacing:8px;text-align:center;margin:16px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #38332a}
+th{color:var(--gold)}
+footer{text-align:center;color:#777;font-size:12px;padding:25px}
+@media(max-width:520px){header{padding:10px 12px}.logo{font-size:22px}main{padding:14px 10px}.hero{padding:20px 16px}}
+</style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand"><div class="logo">骰</div><div><h1>HỘI QUÁN TÀI XỈU</h1><div class="sub">SẢNH GIẢI TRÍ • XU ẢO</div></div></div>
-    <div class="pill" id="connection">● Đang kết nối</div>
-  </header>
+<header>
+ <div class="logo">LL<span>WIN</span></div>
+ <div id="topUser" class="hidden row">
+  <span id="topName"></span>
+  <button class="secondary" onclick="logout()">Thoát</button>
+ </div>
+</header>
+<main>
+<section class="hero">
+ <h1>LLWIN – SẢNH GIẢI TRÍ</h1>
+ <p>Không gian trò chơi trực tuyến hiện đại. Xu trong hệ thống chỉ do Admin cấp, không mua bán, không nạp/rút và không quy đổi thành tiền.</p>
+</section>
 
-  <div class="notice">Chỉ sử dụng <b>xu ảo</b> để giải trí. Không nạp/rút tiền, không quy đổi thành tiền thật.</div>
-
-  <section id="authPanel" class="panel auth">
-    <h2>Chào mừng đến Hội Quán</h2>
-    <div class="tabs">
-      <button class="btn primary" id="showLogin">Đăng nhập</button>
-      <button class="btn" id="showRegister">Tạo tài khoản</button>
-    </div>
-    <form id="authForm">
-      <label class="field">Tên tài khoản (3–18 chữ/số/_)
-        <input id="username" autocomplete="username" minlength="3" maxlength="18" required>
-      </label>
-      <label class="field">Mật khẩu (ít nhất 8 ký tự)
-        <input id="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required>
-      </label>
-      <button class="btn primary" id="authSubmit" type="submit" style="width:100%">Đăng nhập</button>
-      <div class="error" id="authError" role="status"></div>
-    </form>
-    <div class="small muted">Tài khoản mới được cấp 10.000 xu ảo.</div>
-  </section>
-
-  <main id="gamePanel" class="hidden">
-    <div class="wallet">
-      <div><div class="small muted">NGƯỜI CHƠI</div><b id="playerName">—</b></div>
-      <div><div class="small muted">SỐ DƯ XU ẢO</div><div class="coins" id="coinBalance">0 ✦</div></div>
-      <button class="btn" id="logoutBtn">Thoát</button>
-    </div>
-    <div class="grid">
-      <section class="panel">
-        <div class="roundtop"><div><div class="roundno">PHÒNG CHUNG · SẢNH CHÍNH</div><h2 style="margin:3px 0">Phiên <span id="roundId">—</span></h2></div><div class="timer" id="timer">--</div></div>
-        <div class="dicearea"><div class="die" id="die1">⚄</div><div class="die" id="die2">⚄</div><div class="die" id="die3">⚄</div></div>
-        <div class="result" id="roundResult">Đang chờ phiên mới…</div>
-        <div class="muted small" style="text-align:center">Chọn cửa và mức xu trong thời gian mở phiên.</div>
-        <div class="choices">
-          <button class="choice tai" data-choice="TAI">🔴 TÀI</button>
-          <button class="choice xiu" data-choice="XIU">🟡 XỈU</button>
-        </div>
-        <div class="small muted">Mức xu muốn tham gia</div>
-        <div class="amounts">
-          <button type="button" data-amount="100">100</button><button type="button" data-amount="500">500</button><button type="button" data-amount="1000">1.000</button><button type="button" data-amount="5000">5.000</button>
-        </div>
-        <div class="betrow"><input id="betAmount" type="number" min="1" max="1000000" step="1" value="100" inputmode="numeric" aria-label="Số xu"><button class="btn primary" id="betBtn">XÁC NHẬN</button></div>
-        <div class="error" id="gameMessage" role="status"></div>
-        <div class="small muted">Mỗi tài khoản chỉ tham gia một lần trong một phiên. Thắng nhận tổng cộng gấp 2 lần số xu đã đặt; thua mất số xu tham gia.</div>
-      </section>
-      <aside class="panel">
-        <h2>🏆 Bảng xếp hạng</h2><div id="leaderboard" class="list"><div class="muted small">Đang tải…</div></div>
-        <h2 style="margin-top:23px">📜 Lịch sử kết quả</h2><div id="history" class="list"><div class="muted small">Đang tải…</div></div>
-        <h2 style="margin-top:23px">🔔 Hoạt động</h2><div id="activity" class="list"><div class="muted small">Chưa có hoạt động.</div></div>
-      </aside>
-    </div>
-  </main>
-  <footer>HỘI QUÁN TÀI XỈU · Trò chơi giải trí bằng xu ảo · Chơi có trách nhiệm</footer>
+<div id="auth" class="grid">
+ <section class="panel">
+  <h2>Đăng nhập</h2>
+  <form onsubmit="login(event)">
+   <label>Tên tài khoản</label>
+   <input id="loginUser" required autocomplete="username">
+   <label>Mật khẩu</label>
+   <input id="loginPass" type="password" required autocomplete="current-password">
+   <button class="red" type="submit">ĐĂNG NHẬP</button>
+  </form>
+ </section>
+ <section class="panel">
+  <h2>Tạo tài khoản mới</h2>
+  <form onsubmit="register(event)">
+   <label>Tên tài khoản (4–24 ký tự)</label>
+   <input id="regUser" required minlength="4" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username">
+   <label>Mật khẩu (ít nhất 8 ký tự)</label>
+   <input id="regPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+   <button type="submit">ĐĂNG KÝ</button>
+   <p class="muted">Tài khoản mới bắt đầu với 0 xu. Vui lòng chờ Admin cấp xu.</p>
+  </form>
+ </section>
 </div>
 
-<script src="/socket.io/socket.io.js"></script>
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  let authMode = "login", selectedChoice = "", socket = null, currentRound = null, alreadyBet = false, coins = 0;
-  const fmt = n => Number(n || 0).toLocaleString("vi-VN");
-  const setMessage = (id, msg) => { $(id).textContent = msg || ""; };
+<div id="app" class="hidden">
+ <section class="panel row">
+  <div>
+   <div class="muted">Xin chào</div>
+   <strong id="welcome"></strong>
+   <div id="roleText" class="muted"></div>
+  </div>
+  <div>
+   <div class="muted">Số dư xu</div>
+   <div class="balance" id="coins">0</div>
+  </div>
+ </section>
 
-  $("showLogin").onclick = () => setAuthMode("login");
-  $("showRegister").onclick = () => setAuthMode("register");
-  function setAuthMode(mode) {
-    authMode = mode;
-    $("showLogin").className = mode === "login" ? "btn primary" : "btn";
-    $("showRegister").className = mode === "register" ? "btn primary" : "btn";
-    $("authSubmit").textContent = mode === "login" ? "Đăng nhập" : "Tạo tài khoản";
-    $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
-    setMessage("authError", "");
-  }
-  async function api(url, options = {}) {
-    const res = await fetch(url, { credentials: "same-origin", headers: {"Content-Type":"application/json", ...(options.headers || {})}, ...options });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra. Vui lòng thử lại.");
-    return data;
-  }
-  $("authForm").addEventListener("submit", async e => {
-    e.preventDefault(); setMessage("authError", "");
-    const username = $("username").value.trim(), password = $("password").value;
-    try {
-      const data = await api(authMode === "login" ? "/api/login" : "/api/register", {method:"POST", body:JSON.stringify({username,password})});
-      enterGame(data.user);
-    } catch (err) { setMessage("authError", err.message); }
+ <nav class="tabs">
+  <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
+  <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
+  <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
+ </nav>
+
+ <section id="lobby">
+  <div class="grid">
+   <article class="game">
+    <div class="emoji">🎲</div>
+    <h3>Tài Xỉu</h3>
+    <p>Đoán tổng điểm ba xúc xắc. Chỉ dùng xu ảo.</p>
+    <button onclick="openGame()">Vào trò chơi</button>
+   </article>
+   <article class="game">
+    <div class="emoji">🃏</div>
+    <h3>Trò chơi thẻ</h3>
+    <p>Khu trò chơi đang được chuẩn bị.</p>
+    <button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button>
+   </article>
+   <article class="game">
+    <div class="emoji">🎯</div>
+    <h3>Thử thách</h3>
+    <p>Khu trò chơi giải trí.</p>
+    <button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button>
+   </article>
+  </div>
+ </section>
+
+ <section id="gameArea" class="panel hidden">
+  <div class="row">
+   <h2>Tài Xỉu</h2>
+   <button class="secondary" onclick="showTab('lobby')">Quay lại</button>
+  </div>
+  <p class="muted">Tài: tổng 11–18 · Xỉu: tổng 3–10. Thắng nhận số xu bằng mức chơi; thua trừ mức chơi.</p>
+  <label>Mức xu</label>
+  <input id="stake" type="number" min="1" max="1000000" value="10">
+  <label>Chọn cửa</label>
+  <select id="choice">
+   <option value="tai">TÀI</option>
+   <option value="xiu">XỈU</option>
+  </select>
+  <button onclick="play()">XÁC NHẬN</button>
+  <div id="gameResult"></div>
+ </section>
+
+ <section id="history" class="panel hidden">
+  <h2>Lịch sử chơi</h2>
+  <div id="historyList" class="tablewrap"></div>
+ </section>
+
+ <section id="admin" class="panel hidden">
+  <h2>Quản lý người chơi</h2>
+  <p class="muted">Chỉ Admin được cộng hoặc trừ xu. Tài khoản mới không tự nhận xu.</p>
+  <div id="usersList" class="tablewrap"></div>
+  <h2 style="margin-top:22px">Lịch sử cấp xu</h2>
+  <div id="creditLogs" class="tablewrap"></div>
+ </section>
+</div>
+<div id="message" class="notice hidden"></div>
+</main>
+<footer>LLWIN · Giải trí bằng xu ảo nội bộ · Không nạp/rút tiền · Không quy đổi tiền thật</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let me=null;
+
+function msg(t,kind=""){
+ const e=$("message");
+ e.textContent=t;
+ e.className="notice "+kind;
+ e.classList.remove("hidden");
+}
+async function api(url,opts={}){
+ const r=await fetch(url,{
+  headers:{"Content-Type":"application/json"},
+  ...opts
+ });
+ const d=await r.json().catch(()=>({error:"Lỗi phản hồi"}));
+ if(!r.ok)throw Error(d.error||"Có lỗi xảy ra");
+ return d;
+}
+async function login(e){
+ e.preventDefault();
+ try{
+  const d=await api("/api/login",{
+   method:"POST",
+   body:JSON.stringify({
+    username:$("loginUser").value,
+    password:$("loginPass").value
+   })
   });
-  function enterGame(user) {
-    $("authPanel").classList.add("hidden"); $("gamePanel").classList.remove("hidden");
-    $("playerName").textContent = user.username; updateCoins(user.coins);
-    connectSocket(); loadHistory(); loadLeaderboard();
-    api("/api/room").then(data => { if (data.round) updateRound(data.round); }).catch(() => {});
-  }
-  function updateCoins(value) { coins = Number(value || 0); $("coinBalance").textContent = fmt(coins) + " ✦"; }
-  function connectSocket() {
-    if (typeof io !== "function") { $("connection").textContent = "● Thiếu Socket.IO"; return; }
-    socket = io();
-    socket.on("connect", () => $("connection").textContent = "● Đã kết nối");
-    socket.on("disconnect", () => $("connection").textContent = "● Mất kết nối");
-    socket.on("connect_error", () => $("connection").textContent = "● Lỗi kết nối");
-    socket.on("wallet:update", data => updateCoins(data.coins));
-    socket.on("round:new", data => { alreadyBet = false; selectedChoice = ""; document.querySelectorAll(".choice").forEach(b => b.classList.remove("selected")); setMessage("gameMessage",""); $("roundResult").textContent = "Phiên mới — hãy chọn cửa"; updateRound(data); });
-    socket.on("round:state", updateRound);
-    socket.on("round:tick", updateRound);
-    socket.on("round:locked", () => { $("roundResult").textContent = "Đã khóa lượt tham gia — chờ kết quả"; $("betBtn").disabled = true; });
-    socket.on("round:result", data => {
-      $("die1").textContent = data.dice[0]; $("die2").textContent = data.dice[1]; $("die3").textContent = data.dice[2];
-      $("roundResult").textContent = `KẾT QUẢ: ${data.total} · ${data.outcome === "TAI" ? "TÀI" : "XỈU"}`;
-      loadHistory(); loadLeaderboard();
-    });
-    socket.on("leaderboard:update", renderLeaderboard);
-    socket.on("room:activity", data => addActivity(`${data.username} ${data.message}`));
-  }
-  function updateRound(round) {
-    if (!round) return;
-    currentRound = round; $("roundId").textContent = round.id;
-    $("timer").textContent = `${Math.max(0, Number(round.secondsLeft || 0))}s`;
-    const open = !!round.bettingOpen && !alreadyBet;
-    $("betBtn").disabled = !open;
-    if (!round.bettingOpen) $("roundResult").textContent = "Đang khóa lượt tham gia";
-  }
-  document.querySelectorAll(".choice").forEach(btn => btn.addEventListener("click", () => {
-    if (alreadyBet) return;
-    selectedChoice = btn.dataset.choice;
-    document.querySelectorAll(".choice").forEach(b => b.classList.toggle("selected", b === btn));
-    setMessage("gameMessage", "");
-  }));
-  document.querySelectorAll("[data-amount]").forEach(btn => btn.addEventListener("click", () => {
-    $("betAmount").value = btn.dataset.amount;
-    document.querySelectorAll("[data-amount]").forEach(b => b.classList.toggle("active", b === btn));
-  }));
-  $("betBtn").addEventListener("click", () => {
-    if (!socket || !socket.connected) return setMessage("gameMessage", "Chưa kết nối máy chủ.");
-    if (!selectedChoice) return setMessage("gameMessage", "Bạn hãy chọn Tài hoặc Xỉu.");
-    const amount = Number($("betAmount").value);
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) return setMessage("gameMessage", "Nhập số xu từ 1 đến 1.000.000.");
-    if (amount > coins) return setMessage("gameMessage", "Bạn không đủ xu ảo.");
-    $("betBtn").disabled = true;
-    socket.emit("bet:place", {choice:selectedChoice, amount}, reply => {
-      if (reply && reply.ok) { alreadyBet = true; updateCoins(reply.coins); setMessage("gameMessage", "Đã ghi nhận lượt tham gia bằng xu ảo."); }
-      else { $("betBtn").disabled = false; setMessage("gameMessage", reply?.error || "Không thể tham gia."); }
-    });
+  me=d.user;
+  await boot();
+  msg("Đăng nhập thành công","success");
+ }catch(x){msg(x.message,"error")}
+}
+async function register(e){
+ e.preventDefault();
+ try{
+  const d=await api("/api/register",{
+   method:"POST",
+   body:JSON.stringify({
+    username:$("regUser").value,
+    password:$("regPass").value
+   })
   });
-  async function loadHistory() {
-    try { const data = await api("/api/history"); $("history").innerHTML = "";
-      if (!data.history.length) $("history").innerHTML = '<div class="muted small">Chưa có kết quả.</div>';
-      data.history.forEach(row => { const el = document.createElement("div"); el.className = "item"; const left = document.createElement("span"); left.textContent = `#${row.id} · ${row.dice1}-${row.dice2}-${row.dice3} (${row.total})`; const right = document.createElement("b"); right.className = "badge"; right.textContent = row.outcome === "TAI" ? "TÀI" : "XỈU"; el.append(left,right); $("history").append(el); });
-    } catch (_) { $("history").innerHTML = '<div class="muted small">Không tải được lịch sử.</div>'; }
-  }
-  async function loadLeaderboard() { try { const data = await api("/api/leaderboard"); renderLeaderboard(data.leaderboard); } catch (_) {} }
-  function renderLeaderboard(rows) {
-    if (!Array.isArray(rows)) return; $("leaderboard").innerHTML = "";
-    if (!rows.length) $("leaderboard").innerHTML = '<div class="muted small">Chưa có người chơi.</div>';
-    rows.forEach((row,i) => { const el=document.createElement("div"); el.className="item"; const a=document.createElement("span"); a.textContent=`${i+1}. ${row.username}`; const b=document.createElement("b"); b.className="badge"; b.textContent=fmt(row.coins)+" xu"; el.append(a,b); $("leaderboard").append(el); });
-  }
-  function addActivity(message) {
-    const el=document.createElement("div"); el.className="item"; el.textContent=message; $("activity").prepend(el);
-    while ($("activity").children.length > 6) $("activity").lastChild.remove();
-  }
-  $("logoutBtn").onclick = async () => {
-    try { await api("/api/logout", {method:"POST", body:"{}"}); } catch (_) {}
-    if (socket) socket.disconnect(); location.reload();
-  };
-  api("/api/me").then(data => enterGame(data.user)).catch(() => {});
-})();
+  me=d.user;
+  await boot();
+  msg(d.message,"success");
+ }catch(x){msg(x.message,"error")}
+}
+async function logout(){
+ await api("/api/logout",{method:"POST"});
+ me=null;
+ $("auth").classList.remove("hidden");
+ $("app").classList.add("hidden");
+ $("topUser").classList.add("hidden");
+}
+async function boot(){
+ const d=await api("/api/me");
+ me=d.user;
+ $("auth").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ $("topUser").classList.remove("hidden");
+ $("topName").textContent=me.username;
+ $("welcome").textContent=me.username;
+ $("roleText").textContent=me.role==="admin"?"Quản trị viên":"Người chơi";
+ $("coins").textContent=Number(me.coins).toLocaleString("vi-VN");
+ $("adminTab").classList.toggle("hidden",me.role!=="admin");
+ showTab("lobby");
+}
+function showTab(name){
+ ["lobby","history","admin","gameArea"].forEach(x=>$(x).classList.add("hidden"));
+ $(name).classList.remove("hidden");
+ document.querySelectorAll(".tabs button").forEach(b=>
+  b.classList.toggle("active",b.dataset.tab===name)
+ );
+ if(name==="history")loadHistory();
+ if(name==="admin"&&me?.role==="admin")loadAdmin();
+}
+function openGame(){
+ showTab("gameArea");
+ $("gameResult").textContent="";
+}
+async function play(){
+ try{
+  const d=await api("/api/games/taixiu",{
+   method:"POST",
+   body:JSON.stringify({
+    stake:Number($("stake").value),
+    choice:$("choice").value
+   })
+  });
+  $("gameResult").innerHTML=
+   `<div class="dice">${d.dice.join("　")}</div>
+   <div class="notice ${d.win?"success":"error"}">
+   Tổng ${d.total} – ${d.outcome.toUpperCase()}.
+   ${d.win?"Bạn thắng!":"Bạn thua."}
+   ${d.change>0?"+":""}${d.change.toLocaleString("vi-VN")} xu.
+   </div>`;
+  $("coins").textContent=d.balance.toLocaleString("vi-VN");
+ }catch(e){
+  $("gameResult").textContent=e.message;
+ }
+}
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+async function loadHistory(){
+ try{
+  const d=await api("/api/history");
+  $("historyList").innerHTML=d.items.length?
+   `<table><tr><th>Trò chơi</th><th>Mức xu</th><th>Kết quả</th><th>Biến động</th></tr>
+   ${d.items.map(x=>`<tr>
+   <td>${escapeHtml(x.game)}</td>
+   <td>${x.stake}</td>
+   <td>${escapeHtml(x.result)}</td>
+   <td>${x.change_amount>0?"+":""}${x.change_amount}</td>
+   </tr>`).join("")}</table>`:"Chưa có lịch sử.";
+ }catch(e){msg(e.message,"error")}
+}
+async function loadAdmin(){
+ try{
+  const [u,l]=await Promise.all([
+   api("/api/admin/users"),
+   api("/api/admin/logs")
+  ]);
+  $("usersList").innerHTML=u.items.length?
+   `<table><tr><th>Tài khoản</th><th>Xu</th><th>Cấp xu</th></tr>
+   ${u.items.map(x=>`<tr>
+   <td>${escapeHtml(x.username)}</td>
+   <td>${Number(x.coins).toLocaleString("vi-VN")}</td>
+   <td>
+   <button onclick="credit(${x.id},'${escapeHtml(x.username)}',1)">Cộng</button>
+   <button class="red" onclick="credit(${x.id},'${escapeHtml(x.username)}',-1)">Trừ</button>
+   </td></tr>`).join("")}</table>`:"Chưa có người chơi.";
+  $("creditLogs").innerHTML=l.items.length?
+   `<table><tr><th>Người chơi</th><th>Admin</th><th>Biến động</th><th>Số dư</th><th>Ghi chú</th></tr>
+   ${l.items.map(x=>`<tr>
+   <td>${escapeHtml(x.player)}</td>
+   <td>${escapeHtml(x.admin)}</td>
+   <td>${x.amount>0?"+":""}${x.amount}</td>
+   <td>${x.balance_after}</td>
+   <td>${escapeHtml(x.note)}</td>
+   </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
+ }catch(e){msg(e.message,"error")}
+}
+async function credit(id,name,sign){
+ const raw=prompt(`${sign>0?"Cộng":"Trừ"} bao nhiêu xu cho ${name}?`);
+ if(raw===null)return;
+ const amount=Number(raw)*sign;
+ if(!Number.isSafeInteger(amount)||amount===0){
+  msg("Số xu không hợp lệ","error");
+  return;
+ }
+ const note=prompt("Ghi chú (có thể để trống):")||"";
+ try{
+  await api("/api/admin/credits",{
+   method:"POST",
+   body:JSON.stringify({userId:id,amount,note})
+  });
+  await loadAdmin();
+  await boot();
+  showTab("admin");
+  msg("Đã cập nhật số dư xu","success");
+ }catch(e){msg(e.message,"error")}
+}
+boot().catch(()=>{});
 </script>
 </body>
 </html>
