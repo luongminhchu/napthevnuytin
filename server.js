@@ -80,6 +80,14 @@ async function initDb() {
     );
   `);
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS card_orders (
+      id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id),
+      provider VARCHAR(20) NOT NULL CHECK (provider IN ('Viettel','VinaPhone','MobiFone')),
+      denomination INTEGER NOT NULL CHECK (denomination IN (10000,20000,50000,100000,200000,500000)),
+      quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10), contact VARCHAR(80) NOT NULL,
+      status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','delivered','cancelled')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS credit_requests (
       id BIGSERIAL PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES users(id),
@@ -266,6 +274,15 @@ app.post("/api/admin/credit-requests/:id/review",admin,async(req,res)=>{
     await c.query("COMMIT"); res.json({ok:true});
   }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message});}finally{c.release();}
 });
+// Đơn đặt thẻ điện thoại, tách biệt hoàn toàn khỏi ví xu.
+app.post("/api/card-orders",auth,async(req,res)=>{
+ const provider=req.body.provider,denomination=Number(req.body.denomination),quantity=Number(req.body.quantity),contact=String(req.body.contact||"").trim().slice(0,80);
+ if(!["Viettel","VinaPhone","MobiFone"].includes(provider)||![10000,20000,50000,100000,200000,500000].includes(denomination)||!Number.isSafeInteger(quantity)||quantity<1||quantity>10||contact.length<4)return res.status(400).json({error:"Thông tin đặt thẻ chưa hợp lệ."});
+ try{const q=await pool.query("INSERT INTO card_orders(user_id,provider,denomination,quantity,contact) VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at",[req.session.user.id,provider,denomination,quantity,contact]);res.json({item:q.rows[0]});}catch(e){console.error(e);res.status(500).json({error:"Không thể tạo đơn đặt thẻ."});}
+});
+app.get("/api/card-orders",auth,async(req,res)=>{const q=await pool.query("SELECT id,provider,denomination,quantity,status,created_at FROM card_orders WHERE user_id=$1 ORDER BY id DESC LIMIT 30",[req.session.user.id]);res.json({items:q.rows.map(x=>({...x,id:Number(x.id),denomination:Number(x.denomination),quantity:Number(x.quantity)}))});});
+app.get("/api/admin/card-orders",admin,async(req,res)=>{const q=await pool.query("SELECT o.id,o.provider,o.denomination,o.quantity,o.contact,o.status,u.username FROM card_orders o JOIN users u ON u.id=o.user_id ORDER BY CASE WHEN o.status='pending' THEN 0 ELSE 1 END,o.id DESC LIMIT 200");res.json({items:q.rows.map(x=>({...x,id:Number(x.id),denomination:Number(x.denomination),quantity:Number(x.quantity)}))});});
+app.post("/api/admin/card-orders/:id/status",admin,async(req,res)=>{const id=Number(req.params.id),status=req.body.status;if(!Number.isSafeInteger(id)||!["confirmed","delivered","cancelled"].includes(status))return res.status(400).json({error:"Trạng thái không hợp lệ."});const q=await pool.query("UPDATE card_orders SET status=$1 WHERE id=$2 RETURNING id,status",[status,id]);if(!q.rowCount)return res.status(404).json({error:"Không tìm thấy đơn."});res.json({ok:true,item:q.rows[0]});});
 // Chỉ dùng xu ảo trong hệ thống, không có nạp/rút hay quy đổi tiền thật.
 app.post("/api/games/taixiu",auth,async(req,res)=>{
   const stake=Number(req.body.stake), choice=req.body.choice;
