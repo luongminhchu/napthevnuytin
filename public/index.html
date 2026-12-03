@@ -104,7 +104,9 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <nav class="tabs">
   <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
-  <button data-tab="credits" onclick="showTab('credits')">💰 NẠP / RÚT</button>
+  <button data-tab="deposit" onclick="showTab('deposit')">💳 NẠP TIỀN</button>
+  <button data-tab="withdraw" onclick="showTab('withdraw')">🏧 RÚT TIỀN</button>
+  <button data-tab="credits" onclick="showTab('credits')">Xu ảo</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
 
@@ -167,6 +169,41 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <section id="history" class="panel hidden">
   <h2>Lịch sử chơi</h2>
   <div id="historyList" class="tablewrap"></div>
+ </section>
+ <section id="deposit" class="panel hidden">
+  <div class="row"><h2>💳 NẠP TIỀN</h2><button class="secondary" onclick="showTab('lobby')">Quay lại</button></div>
+  <div class="notice">BẢN TRÌNH DIỄN GIAO DIỆN — chưa kết nối ngân hàng hoặc cổng thanh toán. Không nhập thông tin thẻ hay tài khoản thật.</div>
+  <div class="grid">
+   <article class="game">
+    <div class="emoji">🏦</div><h3>Chuyển khoản ngân hàng</h3>
+    <p>Minh họa luồng nạp tiền cho dịch vụ hợp pháp, độc lập với trò chơi.</p>
+    <label>Số tiền (VNĐ)</label><input id="demoDepositAmount" type="number" min="10000" step="10000" placeholder="Ví dụ: 100000">
+    <label>Nội dung giao dịch (mẫu)</label><input value="LLWIN-DEMO-001" readonly>
+    <button onclick="demoPaymentNotice('nạp tiền')">TIẾP TỤC (BẢN DEMO)</button>
+   </article>
+   <article class="game">
+    <div class="emoji">📋</div><h3>Hướng dẫn</h3>
+    <p>Ở phiên bản trình diễn, không phát sinh giao dịch và không có tiền được chuyển.</p>
+   </article>
+  </div>
+ </section>
+ <section id="withdraw" class="panel hidden">
+  <div class="row"><h2>🏧 RÚT TIỀN</h2><button class="secondary" onclick="showTab('lobby')">Quay lại</button></div>
+  <div class="notice">BẢN TRÌNH DIỄN GIAO DIỆN — không xử lý lệnh chi tiền. Không nhập thông tin ngân hàng thật.</div>
+  <div class="grid">
+   <article class="game">
+    <div class="emoji">💸</div><h3>Tạo yêu cầu rút</h3>
+    <p>Minh họa biểu mẫu rút tiền của một dịch vụ hợp pháp, tách biệt hoàn toàn khỏi Tài Xỉu.</p>
+    <label>Số tiền (VNĐ)</label><input id="demoWithdrawAmount" type="number" min="10000" step="10000" placeholder="Ví dụ: 100000">
+    <label>Ngân hàng nhận (mẫu)</label><select id="demoBank"><option value="">Chọn ngân hàng minh họa</option><option>Ngân hàng A (DEMO)</option><option>Ngân hàng B (DEMO)</option></select>
+    <label>Tên người nhận (mẫu)</label><input placeholder="NGUYEN VAN A (DEMO)">
+    <button class="red" onclick="demoPaymentNotice('rút tiền')">GỬI YÊU CẦU (BẢN DEMO)</button>
+   </article>
+   <article class="game">
+    <div class="emoji">🧾</div><h3>Lịch sử yêu cầu</h3>
+    <p id="demoPaymentHistory">Chưa có yêu cầu demo nào.</p>
+   </article>
+  </div>
  </section>
  <section id="credits" class="panel hidden">
   <h2>NẠP / RÚT XU ẢO</h2>
@@ -273,7 +310,7 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea","roomArea","credits"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea","credits","deposit","withdraw"].forEach(x=>$(x).classList.add("hidden"));
  if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
@@ -325,6 +362,13 @@ function escapeHtml(s){
  return String(s).replace(/[&<>"']/g,c=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
+}
+function demoPaymentNotice(kind){
+ const amount=Number($(kind==="nạp tiền"?"demoDepositAmount":"demoWithdrawAmount").value);
+ if(!Number.isSafeInteger(amount)||amount<10000){msg("Vui lòng nhập số tiền minh họa từ 10.000 VNĐ.","error");return;}
+ if(kind==="rút tiền"&&!$("demoBank").value){msg("Vui lòng chọn ngân hàng minh họa.","error");return;}
+ msg("Đây là bản demo giao diện: yêu cầu "+kind+" "+amount.toLocaleString("vi-VN")+" VNĐ chưa được gửi và không phát sinh giao dịch thật.","success");
+ $("demoPaymentHistory").textContent="Yêu cầu demo "+kind+": "+amount.toLocaleString("vi-VN")+" VNĐ · Chưa gửi (bản trình diễn).";
 }
 async function sendCreditRequest(requestType){
  const isDeposit=requestType==="claim";
