@@ -349,6 +349,7 @@ async function loadAdmin(){
    <td>
    <button onclick="credit(${x.id},'${escapeHtml(x.username)}',1)">Cộng</button>
    <button class="red" onclick="credit(${x.id},'${escapeHtml(x.username)}',-1)">Trừ</button>
+   <button class="secondary" onclick="toggleUserLock(${x.id},${!x.is_locked})">${x.is_locked?"Mở khóa":"Khóa"}</button>
    </td></tr>`).join("")}</table>`:"Chưa có người chơi.";
   $("creditLogs").innerHTML=l.items.length?
    `<table><tr><th>Người chơi</th><th>Admin</th><th>Biến động</th><th>Số dư</th><th>Ghi chú</th></tr>
@@ -361,6 +362,10 @@ async function loadAdmin(){
    </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
   $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Xin cấp":"Trả về")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
  }catch(e){msg(e.message,"error")}
+}
+async function toggleUserLock(id,locked){
+ try{await api("/api/admin/users/"+id+"/lock",{method:"POST",body:JSON.stringify({locked})});await loadAdmin();msg(locked?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.","success");}
+ catch(e){msg(e.message,"error")}
 }
 async function credit(id,name,sign){
  const raw=prompt(`${sign>0?"Cộng":"Trừ"} bao nhiêu xu cho ${name}?`);
