@@ -232,6 +232,58 @@ app.post("/api/games/taixiu",auth,async(req,res)=>{
   finally{client.release();}
 });
 
+// Multiplayer room: server owns the timer, dice and payout.
+async function getOrCreateRoomRound(client,roomId){
+  await client.query("SELECT pg_advisory_xact_lock($1)",[Number(roomId)]);
+  const q=await client.query("SELECT * FROM room_rounds WHERE room_id=$1 ORDER BY id DESC LIMIT 1 FOR UPDATE",[roomId]);
+  let round=q.rows[0];
+  if(!round || (round.status==="settled" && Date.now()-new Date(round.settled_at).getTime()>3000)){
+    const ins=await client.query("INSERT INTO room_rounds(room_id,ends_at) VALUES($1,NOW()+INTERVAL '20 seconds') RETURNING *",[roomId]);
+    round=ins.rows[0];
+  }
+  if(round.status==="betting" && new Date(round.ends_at).getTime()<=Date.now()){
+    const dice=[crypto.randomInt(1,7),crypto.randomInt(1,7),crypto.randomInt(1,7)],total=dice.reduce((a,b)=>a+b,0),outcome=total>=11?"tai":"xiu";
+    const bets=await client.query("SELECT user_id,stake,choice FROM room_bets WHERE round_id=$1",[round.id]);
+    for(const bet of bets.rows){if(bet.choice===outcome){await client.query("UPDATE users SET coins=coins+$1 WHERE id=$2",[Number(bet.stake)*2,bet.user_id]);}}
+    const done=await client.query("UPDATE room_rounds SET status='settled',dice=$1,total=$2,outcome=$3,settled_at=NOW() WHERE id=$4 RETURNING *",[JSON.stringify(dice),total,outcome,round.id]);
+    round=done.rows[0];
+  }
+  return round;
+}
+app.get("/api/rooms",auth,async(req,res)=>{
+  const q=await pool.query("SELECT id,name FROM game_rooms ORDER BY id");
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id)}))});
+});
+app.get("/api/rooms/:id/state",auth,async(req,res)=>{
+  const roomId=Number(req.params.id);if(!Number.isSafeInteger(roomId))return res.status(400).json({error:"Phòng không hợp lệ"});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const room=await c.query("SELECT id,name FROM game_rooms WHERE id=$1",[roomId]);if(!room.rowCount)throw Error("Không tìm thấy phòng");
+    const round=await getOrCreateRoomRound(c,roomId);
+    const count=await c.query("SELECT COUNT(*)::int AS count FROM room_bets WHERE round_id=$1",[round.id]);
+    const myBet=await c.query("SELECT choice,stake FROM room_bets WHERE round_id=$1 AND user_id=$2",[round.id,req.session.user.id]);
+    const history=await c.query("SELECT id,total,outcome,dice,settled_at FROM room_rounds WHERE room_id=$1 AND status='settled' ORDER BY id DESC LIMIT 8",[roomId]);
+    await c.query("COMMIT");
+    res.json({room:room.rows[0],round:{id:Number(round.id),status:round.status,endsAt:round.ends_at,secondsLeft:Math.max(0,Math.ceil((new Date(round.ends_at).getTime()-Date.now())/1000)),dice:round.dice,total:round.total,outcome:round.outcome,betCount:count.rows[0].count,myBet:myBet.rows[0]||null},history:history.rows.map(x=>({...x,id:Number(x.id)}))});
+  }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message});}finally{c.release();}
+});
+app.post("/api/rooms/:id/bet",auth,async(req,res)=>{
+  const roomId=Number(req.params.id),stake=Number(req.body.stake),choice=req.body.choice;
+  if(!Number.isSafeInteger(roomId)||!Number.isSafeInteger(stake)||stake<1||stake>1000000||!["tai","xiu"].includes(choice))return res.status(400).json({error:"Mức xu hoặc cửa chọn không hợp lệ"});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const round=await getOrCreateRoomRound(c,roomId);
+    if(round.status!=="betting"||new Date(round.ends_at).getTime()<=Date.now())throw Error("Đã hết thời gian đặt xu, chờ ván sau");
+    const u=await c.query("SELECT coins FROM users WHERE id=$1 FOR UPDATE",[req.session.user.id]);if(!u.rowCount||Number(u.rows[0].coins)<stake)throw Error("Không đủ xu ảo");
+    await c.query("INSERT INTO room_bets(round_id,user_id,choice,stake) VALUES($1,$2,$3,$4)",[round.id,req.session.user.id,choice,stake]);
+    const balance=Number(u.rows[0].coins)-stake;
+    await c.query("UPDATE users SET coins=$1 WHERE id=$2",[balance,req.session.user.id]);
+    await c.query("INSERT INTO game_logs(user_id,game,stake,result,change_amount,balance_after) VALUES($1,'Tài Xỉu phòng chung',$2,$3,$4,$5)",[req.session.user.id,stake,"Đặt "+choice.toUpperCase(),-stake,balance]);
+    await c.query("COMMIT");res.json({ok:true,balance});
+  }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.code==="23505"?"Bạn đã đặt cửa trong ván này":e.message});}finally{c.release();}
+});
 app.use(express.static(path.join(__dirname,"public")));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
 initDb().then(()=>app.listen(PORT,()=>console.log(`LLWIN running on ${PORT}`))).catch(e=>{console.error(e);process.exit(1);});
