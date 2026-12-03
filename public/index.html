@@ -1,552 +1,62 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090909">
-<title>LLWIN | Sảnh giải trí</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10101a"><title>LLWIN STORE | Nạp game & thẻ điện thoại</title>
 <style>
-:root{--gold:#f5c84c;--red:#d52b35;--bg:#090909;--panel:#171717;--muted:#aaa}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#30220c,#101010 45%,#070707);color:#fff;font-family:Arial,sans-serif;min-height:100vh}
-header{position:sticky;top:0;background:#080808ed;border-bottom:1px solid #72551b;padding:12px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
-.logo{font-size:27px;font-weight:1000;letter-spacing:2px;color:var(--gold)}
-.logo span{color:white}
-button{border:0;border-radius:9px;padding:11px 15px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#ffe58b,#d99a20);color:#111}
-button.secondary{background:#303030;color:white;border:1px solid #555}
-button.red{background:linear-gradient(135deg,#f34b51,#9d101b);color:white}
-button:disabled{opacity:.5;cursor:not-allowed}
-main{max-width:1100px;margin:auto;padding:22px 15px 50px}
-.hero{padding:26px 22px;border:1px solid #78591e;border-radius:18px;background:linear-gradient(110deg,#281b08,#15110b 60%,#3a0d12)}
-.hero h1{font-size:clamp(28px,6vw,46px);margin:0 0 8px;color:var(--gold)}
-.hero p{color:#ddd;line-height:1.5;margin:0}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.panel{background:linear-gradient(145deg,#1d1d1d,#111);border:1px solid #393025;border-radius:15px;padding:17px;margin-top:17px}
-.balance{color:var(--gold);font-size:23px;font-weight:900}
-.muted{color:var(--muted);font-size:13px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.tabs button{background:#242424;color:#eee;border:1px solid #484848}
-.tabs button.active{background:var(--gold);color:#111}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
-.game{background:linear-gradient(145deg,#242018,#151515);border:1px solid #55421e;border-radius:14px;padding:18px;min-height:140px}
-.game .emoji{font-size:30px}
-.game h3{margin:8px 0;color:var(--gold)}
-.game p{color:#bbb;font-size:13px;min-height:32px}
-.game button{width:100%}
-input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #51452f;background:#0c0c0c;color:white;margin:6px 0 12px}
-label{font-size:13px;color:#ddd}
-form{max-width:420px}
-h2{color:var(--gold);margin:0 0 12px}
-.hidden{display:none!important}
-.notice{padding:12px;border-radius:9px;background:#29210f;color:#f7d77a;margin:10px 0;font-size:14px}
-.demo-qr{background:#fff;color:#111;padding:14px;border-radius:8px}
-.error{background:#391418;color:#ffb7b7}
-.success{background:#12301f;color:#b9ffd1}
-.dice{font-size:35px;letter-spacing:8px;text-align:center;margin:16px}
-.tablewrap{overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{text-align:left;padding:10px;border-bottom:1px solid #38332a}
-th{color:var(--gold)}
-footer{text-align:center;color:#777;font-size:12px;padding:25px}
-.member-card{background:linear-gradient(120deg,#30200b,#17120b 65%,#3b1015);border:1px solid #856321;border-radius:16px;padding:18px;margin-bottom:16px}.member-id{color:#e6c66e;font-size:13px}.member-balance{font-size:30px;font-weight:900;color:var(--gold);margin:6px 0 14px}.action-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.action-pair button{padding:14px 8px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:22px 0 12px}.section-title h2{margin:0;font-size:19px}.checkin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.day-tile{background:#201d17;border:1px solid #57451f;border-radius:10px;text-align:center;padding:12px 4px;font-size:12px;color:#ddd}.day-tile strong{display:block;color:var(--gold);font-size:16px;margin:5px 0}.day-tile.today{border-color:var(--gold);background:#392a0c}.task-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #38332a}.task-row:last-child{border-bottom:0}.task-row strong{display:block}.task-row small{color:#aaa}.task-reward{color:var(--gold);font-weight:800;white-space:nowrap}.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick-item{background:#211d16;border:1px solid #51401f;border-radius:12px;padding:14px 6px;text-align:center;cursor:pointer}.quick-item span{display:block;font-size:24px;margin-bottom:6px}.quick-item b{font-size:12px}.bottom-nav{display:flex;justify-content:space-around;gap:4px;position:sticky;bottom:0;background:#090909f2;border-top:1px solid #6c511e;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:4;margin:18px -10px -40px}.bottom-nav button{background:transparent;color:#ddd;padding:8px 5px;font-size:11px;flex:1}.bottom-nav button span{display:block;font-size:18px;margin-bottom:3px}@media(max-width:520px){.checkin-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{margin-left:-10px;margin-right:-10px}}@media(max-width:520px){header{padding:10px 12px}.logo{font-size:22px}main{padding:14px 10px}.hero{padding:20px 16px}}
-</style>
-</head>
-<body>
-<header>
- <div class="logo">LL<span>WIN</span></div>
- <div id="topUser" class="hidden row">
-  <span id="topName"></span>
-  <button class="secondary" onclick="logout()">Thoát</button>
- </div>
-</header>
-<main>
-<section class="hero">
- <h1>LLWIN – SẢNH GIẢI TRÍ</h1>
- <p>Trang Web Uy tín số 1 thế giới</p>
-</section>
-
-<div id="auth" class="grid">
- <section class="panel">
-  <h2>Đăng nhập</h2>
-  <form onsubmit="login(event)">
-   <label>Tên tài khoản</label>
-   <input id="loginUser" required autocomplete="username">
-   <label>Mật khẩu</label>
-   <input id="loginPass" type="password" required autocomplete="current-password">
-   <button class="red" type="submit">ĐĂNG NHẬP</button>
-  </form>
- </section>
- <section class="panel">
-  <h2>Tạo tài khoản mới</h2>
-  <form onsubmit="register(event)">
-   <label>Tên tài khoản (4–24 ký tự)</label>
-   <input id="regUser" required minlength="4" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username">
-   <label>Mật khẩu (ít nhất 8 ký tự)</label>
-   <input id="regPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
-   <button type="submit">ĐĂNG KÝ</button>
-   <p class="muted">Tài khoản mới bắt đầu với 0 xu. Vui lòng chờ Admin cấp xu.</p>
-  </form>
- </section>
-</div>
-
-<div id="app" class="hidden">
- <section class="panel row">
-  <div>
-   <div class="muted">Xin chào</div>
-   <strong id="welcome"></strong>
-   <div id="roleText" class="muted"></div>
-  </div>
-  <div>
-   <div class="muted">Số dư xu</div>
-   <div class="balance" id="coins">0</div>
-  </div>
- </section>
-
- <nav class="tabs">
-  <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
-  <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
-  <button data-tab="credits" onclick="showTab('credits')">💰 NẠP / RÚT XU</button>
-  <button data-tab="cards" onclick="showTab('cards')">📱 BÁN THẺ</button>
-  <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
- </nav>
-
- <section id="lobby">
-  <div class="member-card">
-   <div class="row"><div><div class="member-id">TÀI KHOẢN THÀNH VIÊN</div><strong id="memberDisplay">LLWIN MEMBER</strong></div><div class="member-id">● ONLINE</div></div>
-   <div class="member-balance" id="homeBalance">0 xu</div>
-   <div class="action-pair">
-    <button onclick="showTab(&quot;credits&quot;)">💰 NẠP XU</button>
-    <button class="red" onclick="showTab(&quot;credits&quot;)">↩️ RÚT XU</button>
-   </div>
-   <p class="muted" style="margin:12px 0 0">Ví xu nội bộ · Gửi yêu cầu hoàn trả xu về hệ thống.</p>
-  </div>
-  <div class="panel">
-   <div class="section-title"><h2>🎁 Điểm danh mỗi ngày</h2><span class="muted" id="checkinStreak">Chuỗi: 0 ngày</span></div>
-   <p class="muted">Đăng nhập và điểm danh mỗi ngày để nhận xu thưởng trực tiếp vào ví. Mỗi tài khoản được nhận một lần mỗi ngày.</p>
-   <div class="checkin-grid" id="checkinDays">
-    <div class="day-tile">Ngày 1<strong>2</strong>Xu</div><div class="day-tile">Ngày 2<strong>6</strong>Xu</div>
-    <div class="day-tile">Ngày 3<strong>10</strong>Xu</div><div class="day-tile">Ngày 4<strong>18</strong>Xu</div>
-    <div class="day-tile">Ngày 5<strong>28</strong>Xu</div><div class="day-tile">Ngày 6<strong>38</strong>Xu</div>
-    <div class="day-tile">Ngày 7<strong>68</strong>Xu</div><div class="day-tile">Ngày mới<strong>2</strong>Xu</div>
-   </div>
-   <div id="checkinStatus" class="notice" style="margin-top:12px">Đang tải trạng thái điểm danh...</div>
-   <button id="checkinButton" style="width:100%;margin-top:8px" onclick="dailyCheckin()">ĐIỂM DANH NHẬN XU</button>
-  </div>
-  <div class="panel">
-   <div class="section-title"><h2>🌟 Nhiệm vụ tân thủ</h2><span class="muted">Xem tất cả ›</span></div>
-   <div class="task-row"><div><strong>Đăng ký tài khoản</strong><small>Hoàn tất tạo tài khoản</small></div><span class="task-reward">+2 xu</span></div>
-   <div class="task-row"><div><strong>Xác minh SMS</strong><small>Chức năng minh họa</small></div><span class="task-reward">+10 xu</span></div>
-   
-   
-   <div class="task-row"><div><strong>Liên kết hồ sơ</strong><small>Không yêu cầu thông tin ngân hàng thật</small></div><span class="task-reward">+8 xu</span></div>
-  </div>
-  <div class="panel">
-   <div class="section-title"><h2>⚡ Chức năng nhanh</h2></div>
-   <div class="quick-grid">
-    <div class="quick-item" onclick="showTab('history')"><span>📜</span><b>Lịch sử</b></div>
-    <div class="quick-item" onclick="showTab('credits')"><span>💰</span><b>Quản lý xu</b></div>
-    <div class="quick-item" onclick="showTab('credits')"><span>💰</span><b>Hoàn trả xu</b></div>
-    <div class="quick-item" onclick="showTab('cards')"><span>📱</span><b>Mua thẻ điện thoại</b></div>
-    <div class="quick-item" onclick="showTab('admin')"><span>🛡️</span><b>Quản trị</b></div>
-    <div class="quick-item" onclick="msg('Khu vực VIP đang được chuẩn bị.')"><span>👑</span><b>VIP</b></div>
-    <div class="quick-item" onclick="msg('Chức năng mời bạn đang được chuẩn bị.')"><span>🎉</span><b>Mời bạn</b></div>
-   </div>
-  </div>
-  <div class="section-title"><h2>🎲 Trò chơi</h2><span class="muted">Xem tất cả ›</span></div>
-  <div class="grid">
-   <article class="game"><div class="emoji">🎲</div><h3>Tài Xỉu</h3><p>Trò chơi giải trí sử dụng xu ảo nội bộ.</p><button onclick="openGame()">Vào trò chơi</button></article>
-   <article class="game"><div class="emoji">👥</div><h3>Phòng Tài Xỉu chung</h3><p>Chơi cùng người khác trong một ván chung.</p><button onclick="openRoom()">Vào phòng chung</button></article>
-   <article class="game"><div class="emoji">🃏</div><h3>Trò chơi thẻ</h3><p>Khu trò chơi đang được chuẩn bị.</p><button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button></article>
-   <article class="game"><div class="emoji">🎯</div><h3>Thử thách</h3><p>Khu trò chơi giải trí.</p><button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button></article>
-   <article class="game"><div class="emoji">🎰</div><h3>Nổ Hũ</h3><p>Máy quay miễn phí, không đặt cược và không đổi thưởng.</p><button onclick="openSlot()">QUAY NGAY</button></article>
-  </div>
-  <div class="bottom-nav">
-   <button onclick="showTab('lobby')"><span>🏠</span>Trang chủ</button>
-   <button onclick="showTab('credits')"><span>↩️</span>Hoàn trả</button>
-   <button onclick="msg('Khu khuyến mãi demo.')"><span>🎁</span>Khuyến mãi</button>
-   <button onclick="msg('Khu chăm sóc khách hàng đang được chuẩn bị.')"><span>🎧</span>CSKH</button>
-   <button onclick="showTab('credits')"><span>👤</span>Ví xu</button>
-  </div>
- </section>
- <section id="gameArea" class="panel hidden">
-  <div class="row">
-   <h2>Tài Xỉu</h2>
-   <button class="secondary" onclick="showTab('lobby')">Quay lại</button>
-  </div>
-  <p class="muted">Tài: tổng 11–18 · Xỉu: tổng 3–10. Thắng nhận số xu bằng mức chơi; thua trừ mức chơi.</p>
-  <label>Mức xu</label>
-  <input id="stake" type="number" min="1" max="1000000" value="10">
-  <label>Chọn cửa</label>
-  <select id="choice">
-   <option value="tai">TÀI</option>
-   <option value="xiu">XỈU</option>
-  </select>
-  <button onclick="play()">XÁC NHẬN</button>
-  <div id="gameResult"></div>
- </section>
-
- <section id="roomArea" class="panel hidden">
-  <div class="row"><h2>Phòng Tài Xỉu chung</h2><button class="secondary" onclick="showTab(&quot;lobby&quot;)">Quay lại sảnh</button></div>
-  <p class="muted">Mọi người cùng đặt cửa trong một ván. Máy chủ chốt cửa, tung xúc xắc và trả thưởng.</p>
-  <div class="notice" id="roomRoundInfo">Đang kết nối phòng...</div>
-  <div class="dice" id="roomDice">🎲 🎲 🎲</div>
-  <div class="row"><div><div class="muted">Thời gian còn lại</div><div class="balance" id="roomCountdown">--</div></div><div><div class="muted">Người đã đặt</div><div class="balance" id="roomBetCount">0</div></div></div>
-  <label>Mức xu</label><input id="roomStake" type="number" min="1" max="1000000" value="10">
-  <div class="grid"><button onclick="placeRoomBetTai()">ĐẶT TÀI</button><button class="red" onclick="placeRoomBetXiu()">ĐẶT XỈU</button></div>
-  <div id="roomMyBet" class="notice">Bạn chưa đặt cửa trong ván này.</div>
-  <h2 style="margin-top:20px">Kết quả gần đây</h2><div id="roomHistory" class="tablewrap"></div>
- </section>
-
- <section id="slotArea" class="panel hidden">
-  <div class="row"><h2>🎰 NỔ HŨ VUI VẺ</h2><button class="secondary" onclick="showTab('lobby')">Quay lại</button></div>
-  <p class="muted">Vòng quay giải trí miễn phí. Không sử dụng xu, không đặt cược, không có tiền thưởng hoặc quy đổi.</p>
-  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;background:linear-gradient(145deg,#3b2507,#17110a);border:2px solid #bd8b2d;border-radius:16px;padding:12px;margin:18px 0">
-   <div id="slot1" style="background:#fff4d6;color:#241605;border-radius:10px;min-height:100px;display:grid;place-items:center;font-size:clamp(38px,12vw,64px)">🍒</div>
-   <div id="slot2" style="background:#fff4d6;color:#241605;border-radius:10px;min-height:100px;display:grid;place-items:center;font-size:clamp(38px,12vw,64px)">⭐</div>
-   <div id="slot3" style="background:#fff4d6;color:#241605;border-radius:10px;min-height:100px;display:grid;place-items:center;font-size:clamp(38px,12vw,64px)">💎</div>
-  </div>
-  <button id="spinButton" style="width:100%;font-size:17px;padding:15px" onclick="spinSlot()">🎰 QUAY MIỄN PHÍ</button>
-  <div id="slotResult" class="notice" style="text-align:center;margin-top:12px">Nhấn QUAY MIỄN PHÍ để bắt đầu.</div>
- </section>
- <section id="history" class="panel hidden">
-  <h2>Lịch sử chơi</h2>
-  <div id="historyList" class="tablewrap"></div>
- </section>
- <section id="credits" class="panel hidden">
-  <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
-   <div><div class="muted">TRUNG TÂM VÍ THÀNH VIÊN</div><h2 style="margin:4px 0">💰 QUẢN LÝ SỐ DƯ ĐIỂM</h2></div>
-   <span class="balance" id="walletBalance">0 xu</span>
-  </div>
-  <p class="notice">Đây là điểm thưởng nội bộ, không phải tiền. Gửi yêu cầu sẽ tạo phiếu để Admin xem xét; số dư chỉ thay đổi sau khi được duyệt. Không chuyển khoản, không nạp/rút tiền mặt và không quy đổi thành tiền thật.</p>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
-   <article class="game" style="padding:20px"><div class="emoji">➕</div><h3>➕ NHẬN ĐIỂM THƯỞNG</h3>
-    <p>Gửi yêu cầu xin cấp điểm thưởng cho tài khoản. Admin kiểm tra trước khi cộng vào số dư.</p>
-    <label>Số điểm muốn nhận</label><input id="depositAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
-    <label>Lời nhắn cho Admin</label><input id="depositNote" maxlength="200" placeholder="Lý do xin cấp điểm (không bắt buộc)">
-    <button style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;claim&quot;)">GỬI YÊU CẦU NHẬN ĐIỂM</button></article>
-   <article class="game" style="padding:20px"><div class="emoji">↩️</div><h3>↩️ TRẢ ĐIỂM VỀ HỆ THỐNG</h3>
-    <p>Gửi yêu cầu trừ điểm khỏi số dư và trả lại hệ thống. Admin sẽ kiểm tra số dư trước khi duyệt.</p>
-    <label>Số điểm muốn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
-    <label>Lời nhắn cho Admin</label><input id="withdrawNote" maxlength="200" placeholder="Lý do trả điểm (không bắt buộc)">
-    <button class="red" style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;return&quot;)">GỬI YÊU CẦU TRẢ ĐIỂM</button></article>
-  </div>
-  <div class="panel" style="margin-top:16px"><h2>📋 LỊCH SỬ PHIẾU ĐIỂM</h2><div id="myCreditRequests" class="tablewrap"></div></div>
- </section>
-
- <section id="cards" class="panel hidden">
-  <div class="muted">CỬA HÀNG TIỆN ÍCH</div><h2>📱 ĐẶT MUA THẺ ĐIỆN THOẠI</h2>
-  <p class="notice">Đặt thẻ bằng thanh toán trực tiếp với cửa hàng, không dùng xu và không liên quan trò chơi. Sau khi gửi đơn, Admin sẽ liên hệ xác nhận thanh toán và giao mã. Website chưa tự động thu tiền hoặc phát mã.</p>
-  <div class="grid">
-   <article class="game"><div class="emoji">📶</div><h3>Viettel</h3><p>Thẻ nạp điện thoại Viettel</p><button onclick="chooseCardProvider('Viettel')">Chọn Viettel</button></article>
-   <article class="game"><div class="emoji">📱</div><h3>VinaPhone</h3><p>Thẻ nạp điện thoại VinaPhone</p><button onclick="chooseCardProvider('VinaPhone')">Chọn VinaPhone</button></article>
-   <article class="game"><div class="emoji">📡</div><h3>MobiFone</h3><p>Thẻ nạp điện thoại MobiFone</p><button onclick="chooseCardProvider('MobiFone')">Chọn MobiFone</button></article>
-  </div>
-  <div class="panel"><h2>Thông tin đặt thẻ</h2><label>Nhà mạng</label><select id="cardProvider"><option>Viettel</option><option>VinaPhone</option><option>MobiFone</option></select>
-   <label>Mệnh giá</label><select id="cardDenomination"><option value="10000">10.000đ</option><option value="20000">20.000đ</option><option value="50000">50.000đ</option><option value="100000">100.000đ</option><option value="200000">200.000đ</option><option value="500000">500.000đ</option></select>
-   <label>Số lượng (tối đa 10)</label><input id="cardQuantity" type="number" min="1" max="10" value="1">
-   <label>Số điện thoại hoặc thông tin liên hệ</label><input id="cardContact" maxlength="80" placeholder="Nhập thông tin để cửa hàng liên hệ">
-   <button onclick="submitCardOrder()">GỬI ĐƠN ĐẶT THẺ</button></div>
-  <div class="panel"><h2>Đơn đặt thẻ của tôi</h2><div id="myCardOrders" class="tablewrap">Chưa có đơn đặt.</div></div>
- </section>
- <section id="admin" class="panel hidden">
-  <h2>Quản lý người chơi</h2>
-  <p class="muted">Chỉ Admin được cộng hoặc trừ xu. Tài khoản mới không tự nhận xu.</p>
-  <div id="usersList" class="tablewrap"></div>
-  <h2 style="margin-top:22px">Lịch sử cấp xu</h2>
-  <div id="creditLogs" class="tablewrap"></div>
-  <h2 style="margin-top:22px">Duyệt yêu cầu xu ảo</h2><div id="creditRequestsAdmin" class="tablewrap"></div>
-  <h2 style="margin-top:22px">Đơn đặt thẻ điện thoại</h2><div id="cardOrdersAdmin" class="tablewrap"></div>
- </section>
-</div>
-<div id="message" class="notice hidden"></div>
-</main>
-<footer>LLWIN · Xu trò chơi chỉ là điểm ảo · Đơn thẻ điện thoại được xử lý riêng, không dùng xu</footer>
-
+:root{--bg:#0d0d16;--panel:#171725;--line:#34344a;--gold:#ffd166;--purple:#8667ff;--text:#f7f7fc;--muted:#aaaabd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#242044,#0d0d16 55%);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#10101aee;border-bottom:1px solid var(--line);padding:13px max(15px,calc((100% - 1050px)/2));display:flex;justify-content:space-between;align-items:center;gap:10px}.logo{font-size:25px;font-weight:1000;color:var(--gold);letter-spacing:1px}.logo span{color:#fff}
+.wrap{max-width:1050px;margin:auto;padding:18px 14px 45px}.hero{border:1px solid #51447f;border-radius:18px;padding:25px;background:linear-gradient(115deg,#30235b,#1a1a2d 65%,#3d2a26)}.hero h1{font-size:clamp(26px,6vw,42px);margin:0 0 8px;color:var(--gold)}.hero p{color:#ddd;margin:0;line-height:1.55}
+.panel{background:linear-gradient(145deg,#1b1b2c,#141420);border:1px solid var(--line);border-radius:15px;padding:17px;margin-top:15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.product{border:1px solid #48415f;border-radius:14px;background:linear-gradient(145deg,#26223c,#171725);padding:16px}.product .emoji{font-size:30px}.product h3{margin:8px 0;color:var(--gold)}.product p{color:var(--muted);font-size:13px;min-height:32px}
+h2{font-size:19px;color:var(--gold);margin:0 0 13px}.muted{color:var(--muted);font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:12px 15px;background:linear-gradient(135deg,#ffe39b,#dca83f);color:#18131c;font-weight:800;cursor:pointer}button.secondary{background:#303044;color:#fff;border:1px solid #55556b}button.purple{background:linear-gradient(135deg,#a995ff,#7656ed);color:white}button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:17px 0}.tabs button{background:#242438;color:#ddd;border:1px solid #44445b}.tabs button.active{background:var(--gold);color:#15151e}
+input,select,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #4a4961;background:#10101a;color:#fff;margin:6px 0 13px;font:inherit}textarea{min-height:75px;resize:vertical}label{display:block;font-size:13px;color:#ddd}form{max-width:520px}
+.notice{padding:12px;border-radius:9px;background:#302747;color:#e8ddff;margin:10px 0;font-size:13px;line-height:1.5}.success{background:#123427;color:#b8ffdc}.error{background:#411e2a;color:#ffd1d6}.hidden{display:none!important}
+.price{font-weight:900;color:var(--gold);font-size:19px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:580px}td,th{text-align:left;padding:10px;border-bottom:1px solid #37374c;vertical-align:top}th{color:var(--gold)}.status{font-weight:800;color:var(--gold)}.order-card{padding:13px;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#141421}.small{font-size:12px;color:var(--muted)}footer{text-align:center;color:#777;font-size:12px;padding:25px}
+@media(max-width:520px){header{padding:11px 12px}.logo{font-size:21px}.wrap{padding:12px 10px}.hero{padding:20px 15px}.panel{padding:14px}}
+</style></head><body>
+<header><div class="logo">LL<span>WIN</span> STORE</div><div id="topUser" class="hidden row"><span id="topName"></span><button class="secondary" onclick="logout()">Thoát</button></div></header>
+<main class="wrap"><section class="hero"><h1>NẠP GAME & THẺ ĐIỆN THOẠI</h1><p>Đặt kim cương Free Fire, mua mã thẻ điện thoại và nạp trực tiếp cho thuê bao. Đơn hàng được cửa hàng xác nhận và xử lý.</p></section>
+<div id="auth" class="grid"><section class="panel"><h2>Đăng nhập</h2><form onsubmit="login(event)"><label>Tên tài khoản</label><input id="loginUser" required autocomplete="username"><label>Mật khẩu</label><input id="loginPass" type="password" required autocomplete="current-password"><button class="purple" type="submit">ĐĂNG NHẬP</button></form></section>
+<section class="panel"><h2>Tạo tài khoản</h2><form onsubmit="register(event)"><label>Tên tài khoản (4–24 ký tự)</label><input id="regUser" required minlength="4" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username"><label>Mật khẩu (ít nhất 8 ký tự)</label><input id="regPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"><button type="submit">ĐĂNG KÝ</button></form></section></div>
+<div id="app" class="hidden"><section class="panel row"><div><div class="muted">Xin chào</div><strong id="welcome"></strong><div class="muted">Tài khoản cửa hàng</div></div><div id="adminBadge" class="muted"></div></section>
+<nav class="tabs"><button class="active" data-tab="store" onclick="showTab('store')">🛍️ Cửa hàng</button><button data-tab="orders" onclick="showTab('orders')">📦 Đơn hàng của tôi</button><button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">🛠️ Quản trị</button></nav>
+<section id="store"><div class="grid">
+<article class="product"><div class="emoji">💎</div><h3>Kim cương Free Fire</h3><p>Nạp kim cương theo UID nhân vật. Chọn gói và nhập UID chính xác.</p><button class="purple" onclick="selectType('freefire')">CHỌN GÓI NẠP</button></article>
+<article class="product"><div class="emoji">🎟️</div><h3>Mua thẻ điện thoại</h3><p>Thẻ Viettel, VinaPhone, MobiFone nhiều mệnh giá. Nhận mã thẻ sau khi xác nhận.</p><button onclick="selectType('sim_card')">MUA THẺ NGAY</button></article>
+<article class="product"><div class="emoji">📲</div><h3>Nạp trực tiếp điện thoại</h3><p>Nạp tiền vào số thuê bao Viettel, VinaPhone hoặc MobiFone.</p><button class="purple" onclick="selectType('sim_topup')">NẠP ĐIỆN THOẠI</button></article></div>
+<section class="panel"><h2>🧾 Tạo đơn hàng</h2><div class="notice">Giá bán do cửa hàng cấu hình trong trang Quản trị. Sau khi tạo đơn, bạn chuyển khoản theo thông tin cửa hàng hiển thị và ghi đúng mã đơn trong nội dung chuyển khoản. Cửa hàng chỉ xác nhận sau khi kiểm tra tiền thực nhận.</div>
+<label>Loại dịch vụ</label><select id="orderType" onchange="renderProducts()"><option value="freefire">Kim cương Free Fire</option><option value="sim_card">Mua thẻ điện thoại</option><option value="sim_topup">Nạp trực tiếp điện thoại</option></select>
+<label>Sản phẩm / mệnh giá</label><select id="orderSku" onchange="updatePrice()"></select><div id="priceInfo" class="notice">Chọn sản phẩm để xem giá.</div>
+<label id="targetLabel">UID Free Fire</label><input id="orderTarget" required maxlength="100" placeholder="Nhập UID nhân vật hoặc số điện thoại">
+<label>Số lượng (1–10)</label><input id="orderQty" type="number" min="1" max="10" value="1" oninput="updatePrice()">
+<label>Số điện thoại / thông tin liên hệ</label><input id="orderContact" required maxlength="100" placeholder="Để cửa hàng liên hệ khi cần">
+<button id="submitOrder" class="purple" onclick="submitOrder()">TẠO ĐƠN HÀNG</button></section>
+<section class="panel"><h2>🏦 Thông tin thanh toán</h2><div id="paymentInfo" class="notice">Cửa hàng chưa cập nhật thông tin thanh toán. Vui lòng liên hệ cửa hàng trước khi chuyển tiền.</div></section></section>
+<section id="orders" class="panel hidden"><h2>📦 Đơn hàng của tôi</h2><div id="myOrders">Đang tải...</div></section>
+<section id="admin" class="hidden"><section class="panel"><h2>💳 Cài đặt thanh toán</h2><label>Ngân hàng / ví</label><input id="setBank" placeholder="Tên ngân hàng hoặc ví"><label>Chủ tài khoản</label><input id="setAccountName" placeholder="Tên chủ tài khoản"><label>Số tài khoản / số ví</label><input id="setAccountNumber" placeholder="Nhập số tài khoản"><label>Hướng dẫn thanh toán</label><textarea id="setPaymentNote" placeholder="Ghi mã đơn hàng vào nội dung chuyển khoản"></textarea><button onclick="savePaymentSettings()">LƯU THÔNG TIN</button></section>
+<section class="panel"><h2>🏷️ Cài đặt giá sản phẩm</h2><p class="muted">Nhập giá bán bằng VNĐ. Đặt 0 để tạm ngừng bán sản phẩm.</p><div id="catalogAdmin" class="tablewrap">Đang tải...</div></section>
+<section class="panel"><h2>📋 Quản lý đơn hàng</h2><div id="adminOrders">Đang tải...</div></section></section></div>
+<div id="message" class="notice hidden"></div></main><footer>LLWIN STORE · Dịch vụ nạp game và thẻ điện thoại · Kiểm tra UID/số thuê bao trước khi đặt đơn</footer>
 <script>
-const $=id=>document.getElementById(id);
-let me=null,roomPoll=null,activeRoom=1;
-
-function msg(t,kind=""){
- const e=$("message");
- e.textContent=t;
- e.className="notice "+kind;
- e.classList.remove("hidden");
-}
-async function api(url,opts={}){
- const r=await fetch(url,{
-  headers:{"Content-Type":"application/json"},
-  ...opts
- });
- const d=await r.json().catch(()=>({error:"Lỗi phản hồi"}));
- if(!r.ok)throw Error(d.error||"Có lỗi xảy ra");
- return d;
-}
-async function login(e){
- e.preventDefault();
- try{
-  const d=await api("/api/login",{
-   method:"POST",
-   body:JSON.stringify({
-    username:$("loginUser").value,
-    password:$("loginPass").value
-   })
-  });
-  me=d.user;
-  await boot();
-  msg("Đăng nhập thành công","success");
- }catch(x){msg(x.message,"error")}
-}
-async function register(e){
- e.preventDefault();
- try{
-  const d=await api("/api/register",{
-   method:"POST",
-   body:JSON.stringify({
-    username:$("regUser").value,
-    password:$("regPass").value
-   })
-  });
-  me=d.user;
-  await boot();
-  msg(d.message,"success");
- }catch(x){msg(x.message,"error")}
-}
-async function logout(){
- await api("/api/logout",{method:"POST"});
- me=null;
- $("auth").classList.remove("hidden");
- $("app").classList.add("hidden");
- $("topUser").classList.add("hidden");
-}
-async function boot(){
- const d=await api("/api/me");
- me=d.user;
- $("auth").classList.add("hidden");
- $("app").classList.remove("hidden");
- $("topUser").classList.remove("hidden");
- $("topName").textContent=me.username;
- $("welcome").textContent=me.username;
- $("roleText").textContent=me.role==="admin"?"Quản trị viên":"Người chơi";
- $("coins").textContent=Number(me.coins).toLocaleString("vi-VN");
- $("homeBalance").textContent=Number(me.coins).toLocaleString("vi-VN")+" xu";
- $("memberDisplay").textContent="ID: "+me.username;
- $("adminTab").classList.toggle("hidden",me.role!=="admin");
- showTab("lobby");
-}
-function showTab(name){
- ["lobby","history","admin","gameArea","roomArea","credits","cards","slotArea"].forEach(x=>$(x).classList.add("hidden"));
- if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
- $(name).classList.remove("hidden");
- document.querySelectorAll(".tabs button").forEach(b=>
-  b.classList.toggle("active",b.dataset.tab===name)
- );
- if(name==="lobby")loadCheckin();
- if(name==="history")loadHistory();
- if(name==="cards")loadMyCardOrders();
- if(name==="credits"){$("walletBalance").textContent=Number(me?.coins||0).toLocaleString("vi-VN")+" xu";loadMyCreditRequests();}
- if(name==="admin"&&me?.role==="admin")loadAdmin();
-}
-async function loadCheckin(){
- try{
-  const d=await api("/api/checkin");
-  const day=d.checkedToday?d.streak:(d.streak%7)+1;
-  $("checkinStreak").textContent="Chuỗi: "+d.streak+" ngày";
-  $("checkinDays").innerHTML=d.rewards.map((v,i)=>"<div class='day-tile "+(i+1<=(d.checkedToday?d.streak:d.streak)?"today":"")+"'>Ngày "+(i+1)+"<strong>"+v+"</strong>Xu</div>").join("")+"<div class='day-tile'>Ngày mới<strong>"+d.rewards[0]+"</strong>Xu</div>";
-  $("checkinStatus").textContent=d.checkedToday?"Hôm nay đã điểm danh. Bạn đã nhận thưởng; ngày mai quay lại nhé.":"Hôm nay chưa điểm danh. Phần thưởng hôm nay: "+d.rewards[day-1]+" xu.";
-  $("checkinButton").disabled=d.checkedToday;
-  $("checkinButton").textContent=d.checkedToday?"ĐÃ ĐIỂM DANH HÔM NAY":"ĐIỂM DANH NHẬN "+d.rewards[day-1]+" XU";
- }catch(e){$("checkinStatus").textContent=e.message;}
-}
-async function dailyCheckin(){
- $("checkinButton").disabled=true;
- try{
-  const d=await api("/api/checkin",{method:"POST",body:JSON.stringify({})});
-  $("coins").textContent=Number(d.balance).toLocaleString("vi-VN");
-  $("homeBalance").textContent=Number(d.balance).toLocaleString("vi-VN")+" xu";
-  await loadCheckin();
-  msg("Điểm danh thành công! Bạn nhận được "+d.reward+" xu. Chuỗi "+d.streak+" ngày.","success");
- }catch(e){msg(e.message,"error");await loadCheckin();}
-}
-async function openRoom(){showTab("roomArea");await refreshRoom();if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(refreshRoom,2000);}
-async function refreshRoom(){
- try{const d=await api("/api/rooms/"+activeRoom+"/state"),r=d.round;
- $("roomRoundInfo").textContent=r.status==="betting"?"Ván #"+r.id+" · ĐANG NHẬN CỬA":"VÁN #"+r.id+" · KẾT QUẢ: "+r.total+" · "+r.outcome.toUpperCase();
- $("roomCountdown").textContent=r.status==="betting"?r.secondsLeft+" giây":"Đã chốt";$("roomBetCount").textContent=r.betCount;$("coins").textContent=d.round.balance.toLocaleString("vi-VN");
- $("roomDice").textContent=r.dice?r.dice.map(n=>["","⚀","⚁","⚂","⚃","⚄","⚅"][n]).join("　"):"🎲　🎲　🎲";$("homeBalance").textContent=Number(d.round.balance).toLocaleString("vi-VN")+" xu";
- $("roomMyBet").textContent=r.myBet?"Bạn đã đặt "+r.myBet.choice.toUpperCase()+" · "+Number(r.myBet.stake).toLocaleString("vi-VN")+" xu":"Bạn chưa đặt cửa trong ván này.";
- $("roomHistory").innerHTML=d.history.length?"<table><tr><th>Ván</th><th>Xúc xắc</th><th>Tổng</th><th>Kết quả</th></tr>"+d.history.map(x=>"<tr><td>#"+x.id+"</td><td>"+(x.dice||[]).join(" - ")+"</td><td>"+x.total+"</td><td>"+String(x.outcome).toUpperCase()+"</td></tr>").join("")+"</table>":"Chưa có kết quả.";
- }catch(e){$("roomRoundInfo").textContent=e.message;}
-}
-async function placeRoomBet(choice){try{const d=await api("/api/rooms/"+activeRoom+"/bet",{method:"POST",body:JSON.stringify({choice,stake:Number($("roomStake").value)})});$("coins").textContent=Number(d.balance).toLocaleString("vi-VN");await refreshRoom();msg("Đặt cửa thành công.","success");}catch(e){msg(e.message,"error");await refreshRoom();}}
-function placeRoomBetTai(){placeRoomBet("tai")}
-function placeRoomBetXiu(){placeRoomBet("xiu")}
-function openGame(){
- showTab("gameArea");
- $("gameResult").textContent="";
-}
-async function play(){
- try{
-  const d=await api("/api/games/taixiu",{
-   method:"POST",
-   body:JSON.stringify({
-    stake:Number($("stake").value),
-    choice:$("choice").value
-   })
-  });
-  $("gameResult").innerHTML=
-   `<div class="dice">${d.dice.join("　")}</div>
-   <div class="notice ${d.win?"success":"error"}">
-   Tổng ${d.total} – ${d.outcome.toUpperCase()}.
-   ${d.win?"Bạn thắng!":"Bạn thua."}
-   ${d.change>0?"+":""}${d.change.toLocaleString("vi-VN")} xu.
-   </div>`;
-  $("coins").textContent=d.balance.toLocaleString("vi-VN");
- }catch(e){
-  $("gameResult").textContent=e.message;
- }
-}
-function escapeHtml(s){
- return String(s).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-function simulateBankLink(){
- const bank=$("demoBankName").value;
- if(!bank){msg("Hãy chọn ngân hàng minh họa.","error");return;}
- $("demoBankStatus").textContent=bank+" · NGUYEN VAN A · **** **** 0000 · ĐÃ LIÊN KẾT (DEMO)";
- $("demoBankStatus").className="notice success";
- msg("Đã mô phỏng liên kết ngân hàng. Không có tài khoản thật được kết nối.","success");
-}
-function removeDemoBank(){
- $("demoBankStatus").textContent="Chưa có tài khoản demo nào được liên kết.";
- $("demoBankStatus").className="notice";
- $("demoBankName").value="";
- msg("Đã hủy liên kết demo.","success");
-}
-function demoPaymentNotice(kind){
- const amount=Number($(kind==="nạp tiền"?"demoDepositAmount":"demoWithdrawAmount").value);
- if(!Number.isSafeInteger(amount)||amount<10000){msg("Vui lòng nhập số tiền minh họa từ 10.000 VNĐ.","error");return;}
- if(kind==="rút tiền"&&!$("demoBank").value){msg("Vui lòng chọn ngân hàng minh họa.","error");return;}
- msg("Đây là bản demo giao diện: yêu cầu "+kind+" "+amount.toLocaleString("vi-VN")+" VNĐ chưa được gửi và không phát sinh giao dịch thật.","success");
- $("demoPaymentHistory").textContent="Yêu cầu demo "+kind+": "+amount.toLocaleString("vi-VN")+" VNĐ · Chưa gửi (bản trình diễn).";
-}
-function showMockTransfer(){
- const amount=Number($("mockTransferAmount").value);
- const content="LLWIN DEMO "+String(me?.id||me?.username||"USER").toUpperCase();
- const box=$("mockTransferResult");
- box.innerHTML="<strong>THÔNG TIN MẪU – KHÔNG CHUYỂN TIỀN</strong><br>Ngân hàng: Agribank (minh họa)<br>Số tiền: "+amount.toLocaleString("vi-VN")+"₫<br>Nội dung: "+escapeHtml(content)+"<br><br><strong>Trạng thái: CHƯA THANH TOÁN · KHÔNG CÓ GIAO DỊCH NGÂN HÀNG</strong>";
- box.classList.remove("hidden");
-}
-async function sendCreditRequest(requestType){
- const isDeposit=requestType==="claim";
- const amount=Number($(isDeposit?"depositAmount":"withdrawAmount").value);
- const note=$(isDeposit?"depositNote":"withdrawNote").value;
- try{
-  await api("/api/credit-requests",{method:"POST",body:JSON.stringify({requestType,amount,note})});
-  $(isDeposit?"depositNote":"withdrawNote").value="";
-  await loadMyCreditRequests();
-  msg(isDeposit?"Đã gửi phiếu xin cấp điểm. Số dư sẽ thay đổi sau khi Admin duyệt.":"Đã gửi phiếu trả điểm. Số dư sẽ thay đổi sau khi Admin duyệt.","success");
- }catch(e){msg(e.message,"error")}
-}
-async function loadMyCreditRequests(){
- try{const d=await api("/api/credit-requests");const names={claim:"Xin cấp điểm",return:"Trả điểm về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
- $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
-}
-async function reviewCreditRequest(id,action){
- try{await api("/api/admin/credit-requests/"+id+"/review",{method:"POST",body:JSON.stringify({action})});await loadAdmin();await boot();showTab("admin");msg("Đã xử lý yêu cầu.","success");}catch(e){msg(e.message,"error")}
-}
-
-function chooseCardProvider(name){$("cardProvider").value=name;}
-async function submitCardOrder(){try{const d=await api("/api/card-orders",{method:"POST",body:JSON.stringify({provider:$("cardProvider").value,denomination:Number($("cardDenomination").value),quantity:Number($("cardQuantity").value),contact:$("cardContact").value})});$("cardContact").value="";await loadMyCardOrders();msg("Đã tạo đơn #"+d.item.id+". Admin sẽ liên hệ xác nhận thanh toán và giao thẻ.","success");}catch(e){msg(e.message,"error");}}
-async function loadMyCardOrders(){try{const d=await api("/api/card-orders");const st={pending:"Chờ xác nhận",confirmed:"Đã xác nhận",delivered:"Đã giao mã",cancelled:"Đã hủy"};$("myCardOrders").innerHTML=d.items.length?"<table><tr><th>Mã đơn</th><th>Nhà mạng</th><th>Mệnh giá</th><th>SL</th><th>Trạng thái</th></tr>"+d.items.map(x=>"<tr><td>#"+x.id+"</td><td>"+escapeHtml(x.provider)+"</td><td>"+Number(x.denomination).toLocaleString("vi-VN")+"đ</td><td>"+x.quantity+"</td><td>"+st[x.status]+"</td></tr>").join("")+"</table>":"Chưa có đơn đặt.";}catch(e){$("myCardOrders").textContent=e.message;}}
-async function updateCardOrder(id,status){try{await api("/api/admin/card-orders/"+id+"/status",{method:"POST",body:JSON.stringify({status})});await loadAdmin();msg("Đã cập nhật đơn thẻ.","success");}catch(e){msg(e.message,"error");}}
-function openSlot(){showTab("slotArea");}
-const slotSymbols=["🍒","🍋","🍉","⭐","🔔","💎","7️⃣"];
-let slotBusy=false;
-function spinSlot(){
- if(slotBusy)return;
- slotBusy=true;
- const btn=$("spinButton"),result=$("slotResult");
- btn.disabled=true;result.textContent="Đang quay...";
- let ticks=0;
- const timer=setInterval(()=>{
-  ["slot1","slot2","slot3"].forEach(id=>$(id).textContent=slotSymbols[Math.floor(Math.random()*slotSymbols.length)]);
-  ticks++;
-  if(ticks>=18){
-   clearInterval(timer);
-   const values=[1,2,3].map(()=>slotSymbols[Math.floor(Math.random()*slotSymbols.length)]);
-   ["slot1","slot2","slot3"].forEach((id,i)=>$(id).textContent=values[i]);
-   const same=values.every(v=>v===values[0]);
-   result.textContent=same?"🎉 Bộ ba trùng nhau! Chúc mừng bạn!":"✨ Cảm ơn bạn đã chơi. Thử lại nếu thích nhé!";
-   result.className="notice "+(same?"success":"");
-   btn.disabled=false;slotBusy=false;
-  }
- },90);
-}
-async function loadHistory(){
- try{
-  const d=await api("/api/history");
-  $("historyList").innerHTML=d.items.length?
-   `<table><tr><th>Trò chơi</th><th>Mức xu</th><th>Kết quả</th><th>Biến động</th></tr>
-   ${d.items.map(x=>`<tr>
-   <td>${escapeHtml(x.game)}</td>
-   <td>${x.stake}</td>
-   <td>${escapeHtml(x.result)}</td>
-   <td>${x.change_amount>0?"+":""}${x.change_amount}</td>
-   </tr>`).join("")}</table>`:"Chưa có lịch sử.";
- }catch(e){msg(e.message,"error")}
-}
-async function loadAdmin(){
- try{
-  const [u,l,r,cards]=await Promise.all([api("/api/admin/users"),api("/api/admin/logs"),api("/api/admin/credit-requests"),api("/api/admin/card-orders")]);
-  $("usersList").innerHTML=u.items.length?
-   `<table><tr><th>Tài khoản</th><th>Xu</th><th>Cấp xu</th></tr>
-   ${u.items.map(x=>`<tr>
-   <td>${escapeHtml(x.username)}</td>
-   <td>${Number(x.coins).toLocaleString("vi-VN")}</td>
-   <td>
-   <button onclick="credit(${x.id},'${escapeHtml(x.username)}',1)">Cộng</button>
-   <button class="red" onclick="credit(${x.id},'${escapeHtml(x.username)}',-1)">Trừ</button>
-   <button class="secondary" onclick="toggleUserLock(${x.id},${!x.is_locked})">${x.is_locked?"Mở khóa":"Khóa"}</button>
-   </td></tr>`).join("")}</table>`:"Chưa có người chơi.";
-  $("creditLogs").innerHTML=l.items.length?
-   `<table><tr><th>Người chơi</th><th>Admin</th><th>Biến động</th><th>Số dư</th><th>Ghi chú</th></tr>
-   ${l.items.map(x=>`<tr>
-   <td>${escapeHtml(x.player)}</td>
-   <td>${escapeHtml(x.admin)}</td>
-   <td>${x.amount>0?"+":""}${x.amount}</td>
-   <td>${x.balance_after}</td>
-   <td>${escapeHtml(x.note)}</td>
-   </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
-  $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Nạp xu":"Rút xu")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
-  $("cardOrdersAdmin").innerHTML=cards.items.length?"<table><tr><th>Người chơi</th><th>Thẻ</th><th>Mệnh giá</th><th>SL</th><th>Liên hệ</th><th>Trạng thái</th><th>Xử lý</th></tr>"+cards.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+escapeHtml(x.provider)+"</td><td>"+Number(x.denomination).toLocaleString("vi-VN")+"đ</td><td>"+x.quantity+"</td><td>"+escapeHtml(x.contact)+"</td><td>"+escapeHtml(x.status)+"</td><td>"+(x.status==="pending"?"<button onclick=\'updateCardOrder("+x.id+",\"confirmed\")\'>Xác nhận</button> <button class=\'red\' onclick=\'updateCardOrder("+x.id+",\"cancelled\")\'>Hủy</button>":x.status==="confirmed"?"<button onclick=\'updateCardOrder("+x.id+",\"delivered\")\'>Đã giao mã</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có đơn đặt thẻ.";
- }catch(e){msg(e.message,"error")}
-}
-async function toggleUserLock(id,locked){
- try{await api("/api/admin/users/"+id+"/lock",{method:"POST",body:JSON.stringify({locked})});await loadAdmin();msg(locked?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.","success");}
- catch(e){msg(e.message,"error")}
-}
-async function credit(id,name,sign){
- const raw=prompt(`${sign>0?"Cộng":"Trừ"} bao nhiêu xu cho ${name}?`);
- if(raw===null)return;
- const amount=Number(raw)*sign;
- if(!Number.isSafeInteger(amount)||amount===0){
-  msg("Số xu không hợp lệ","error");
-  return;
- }
- const note=prompt("Ghi chú (có thể để trống):")||"";
- try{
-  await api("/api/admin/credits",{
-   method:"POST",
-   body:JSON.stringify({userId:id,amount,note})
-  });
-  await loadAdmin();
-  await boot();
-  showTab("admin");
-  msg("Đã cập nhật số dư xu","success");
- }catch(e){msg(e.message,"error")}
-}
+const $=id=>document.getElementById(id);let me=null,catalog=[];
+function msg(t,kind=""){const e=$("message");e.textContent=t;e.className="notice "+kind;e.classList.remove("hidden");}
+async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json().catch(()=>({error:"Lỗi phản hồi"}));if(!r.ok)throw Error(d.error||"Có lỗi xảy ra");return d;}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function login(e){e.preventDefault();try{const d=await api("/api/login",{method:"POST",body:JSON.stringify({username:$("loginUser").value,password:$("loginPass").value})});me=d.user;await boot();msg("Đăng nhập thành công.","success");}catch(x){msg(x.message,"error");}}
+async function register(e){e.preventDefault();try{const d=await api("/api/register",{method:"POST",body:JSON.stringify({username:$("regUser").value,password:$("regPass").value})});me=d.user;await boot();msg(d.message,"success");}catch(x){msg(x.message,"error");}}
+async function logout(){await api("/api/logout",{method:"POST"});me=null;$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("topUser").classList.add("hidden");}
+async function boot(){const d=await api("/api/me");me=d.user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("topUser").classList.remove("hidden");$("topName").textContent=me.username;$("welcome").textContent=me.username;$("adminBadge").textContent=me.role==="admin"?"QUẢN TRỊ VIÊN":"THÀNH VIÊN";$("adminTab").classList.toggle("hidden",me.role!=="admin");await loadCatalog();await loadPaymentInfo();showTab("store");}
+function showTab(name){["store","orders","admin"].forEach(x=>$(x).classList.add("hidden"));$(name).classList.remove("hidden");document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));if(name==="orders")loadOrders();if(name==="admin"&&me?.role==="admin")loadAdmin();}
+async function loadCatalog(){const d=await api("/api/catalog");catalog=d.items;renderProducts();}
+function selectType(t){$("orderType").value=t;renderProducts();$("orderType").scrollIntoView({behavior:"smooth",block:"center"});}
+function renderProducts(){const t=$("orderType").value,items=catalog.filter(x=>x.service_type===t);$("orderSku").innerHTML=items.map(x=>"<option value='"+escapeHtml(x.sku)+"'>"+escapeHtml(x.title)+(x.price>0?" · "+x.price.toLocaleString("vi-VN")+"đ":" · Chưa cài giá")+"</option>").join("");$("targetLabel").textContent=t==="freefire"?"UID nhân vật Free Fire":t==="sim_card"?"Số điện thoại nhận mã / liên hệ":"Số điện thoại cần nạp";$("orderTarget").placeholder=t==="freefire"?"Nhập UID Free Fire chính xác":"Nhập số điện thoại";updatePrice();}
+function updatePrice(){const p=catalog.find(x=>x.sku===$("orderSku").value),q=Math.max(1,Math.min(10,Number($("orderQty").value)||1));if(!p){$("priceInfo").textContent="Chưa có sản phẩm trong danh mục.";return;}const total=p.price*q;$("priceInfo").textContent=p.price>0?"Đơn giá: "+p.price.toLocaleString("vi-VN")+"đ · Tổng: "+total.toLocaleString("vi-VN")+"đ":"Sản phẩm đang chờ cửa hàng cài giá.";$("submitOrder").disabled=!p.price;}
+async function submitOrder(){try{const d=await api("/api/orders",{method:"POST",body:JSON.stringify({sku:$("orderSku").value,target:$("orderTarget").value,contact:$("orderContact").value,quantity:Number($("orderQty").value)})});$("orderTarget").value="";await loadOrders();msg("Đã tạo đơn #"+d.item.id+". Mã chuyển khoản: "+d.item.transfer_ref+". Hãy chuyển đúng tổng tiền và chờ cửa hàng xác nhận.","success");showTab("orders");}catch(e){msg(e.message,"error");}}
+async function loadOrders(){try{const d=await api("/api/orders"),labels={pending_payment:"Chờ thanh toán",paid:"Đã xác nhận thanh toán",processing:"Đang xử lý",completed:"Hoàn tất",cancelled:"Đã hủy"};$("myOrders").innerHTML=d.items.length?d.items.map(x=>"<div class='order-card'><div class='row'><strong>Đơn #"+x.id+" · "+escapeHtml(x.product_name)+"</strong><span class='status'>"+labels[x.status]+"</span></div><p class='small'>Số lượng: "+x.quantity+" · Tổng: "+Number(x.total_price).toLocaleString("vi-VN")+"đ</p><p class='small'>UID / Số điện thoại: "+escapeHtml(x.target)+" · Liên hệ: "+escapeHtml(x.contact)+"</p><p><b>Mã chuyển khoản:</b> "+escapeHtml(x.transfer_ref)+"</p>"+(x.fulfillment?"<div class='notice success'><b>Thông tin giao hàng:</b><br>"+escapeHtml(x.fulfillment)+"</div>":"")+"<div class='small'>"+new Date(x.created_at).toLocaleString("vi-VN")+"</div></div>").join(""):"Bạn chưa có đơn hàng nào.";}catch(e){$("myOrders").textContent=e.message;}}
+async function loadPaymentInfo(){try{const d=await api("/api/shop-settings"),s=d.settings||{},rows=[s.bank_name,s.account_name,s.account_number].filter(Boolean);$("paymentInfo").innerHTML=rows.length?"<b>"+escapeHtml(s.bank_name||"")+"</b><br>Chủ tài khoản: "+escapeHtml(s.account_name||"")+"<br>Số tài khoản: <b>"+escapeHtml(s.account_number||"")+"</b><br>"+escapeHtml(s.payment_note||"Ghi đúng mã chuyển khoản của đơn hàng."):"Cửa hàng chưa cập nhật thông tin thanh toán. Vui lòng liên hệ cửa hàng trước khi chuyển tiền.";}catch(e){$("paymentInfo").textContent=e.message;}}
+async function savePaymentSettings(){try{await api("/api/admin/shop-settings",{method:"POST",body:JSON.stringify({bank_name:$("setBank").value,account_name:$("setAccountName").value,account_number:$("setAccountNumber").value,payment_note:$("setPaymentNote").value})});await loadPaymentInfo();msg("Đã lưu thông tin thanh toán.","success");}catch(e){msg(e.message,"error");}}
+async function saveCatalog(sku){try{const price=Number($("price_"+sku).value),active=$("active_"+sku).checked;await api("/api/admin/catalog/"+encodeURIComponent(sku),{method:"POST",body:JSON.stringify({price,active})});await loadCatalog();await loadAdmin();msg("Đã cập nhật giá sản phẩm.","success");}catch(e){msg(e.message,"error");}}
+async function updateOrder(id){try{const status=$("status_"+id).value,fulfillment=$("fulfill_"+id).value;await api("/api/admin/orders/"+id+"/update",{method:"POST",body:JSON.stringify({status,fulfillment})});await loadAdmin();msg("Đã cập nhật đơn hàng.","success");}catch(e){msg(e.message,"error");}}
+async function loadAdmin(){try{const [c,o,s]=await Promise.all([api("/api/catalog"),api("/api/admin/orders"),api("/api/shop-settings")]);catalog=c.items;const settings=s.settings||{};$("setBank").value=settings.bank_name||"";$("setAccountName").value=settings.account_name||"";$("setAccountNumber").value=settings.account_number||"";$("setPaymentNote").value=settings.payment_note||"";$("catalogAdmin").innerHTML=c.items.map(x=>"<div class='order-card'><div class='row'><b>"+escapeHtml(x.title)+"</b><span class='small'>"+escapeHtml(x.sku)+"</span></div><label>Giá bán (VNĐ)</label><input id='price_"+x.sku+"' type='number' min='0' value='"+x.price+"'><label><input id='active_"+x.sku+"' type='checkbox' style='width:auto;margin:0 6px 0 0' checked>Đang bán</label><button onclick=\"saveCatalog('"+x.sku+"')\">LƯU GIÁ</button></div>").join("");const labels={pending_payment:"Chờ thanh toán",paid:"Đã xác nhận tiền",processing:"Đang xử lý",completed:"Hoàn tất",cancelled:"Đã hủy"};$("adminOrders").innerHTML=o.items.length?o.items.map(x=>"<div class='order-card'><div class='row'><b>Đơn #"+x.id+" · "+escapeHtml(x.product_name)+"</b><span class='status'>"+labels[x.status]+"</span></div><p class='small'>Khách: "+escapeHtml(x.username)+" · Tổng: "+Number(x.total_price).toLocaleString("vi-VN")+"đ · SL "+x.quantity+"</p><p class='small'>UID / SĐT: "+escapeHtml(x.target)+" · Liên hệ: "+escapeHtml(x.contact)+"</p><p><b>Nội dung chuyển khoản:</b> "+escapeHtml(x.transfer_ref)+"</p><label>Trạng thái</label><select id='status_"+x.id+"'>"+Object.entries(labels).map(([k,v])=>"<option value='"+k+"' "+(x.status===k?"selected":"")+">"+v+"</option>").join("")+"</select><label>Mã thẻ / kết quả nạp / ghi chú giao hàng</label><textarea id='fulfill_"+x.id+"' placeholder='Nhập mã thẻ và serial hoặc xác nhận UID đã được nạp...'>"+escapeHtml(x.fulfillment||"")+"</textarea><button onclick='updateOrder("+x.id+")'>LƯU XỬ LÝ ĐƠN</button></div>").join(""):"Chưa có đơn hàng.";}catch(e){msg(e.message,"error");}}
 boot().catch(()=>{});
-</script>
-</body>
-</html>
+</script></body></html>
