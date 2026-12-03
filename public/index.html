@@ -106,6 +106,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
   <button data-tab="credits" onclick="showTab('credits')">💰 NẠP / RÚT XU</button>
+  <button data-tab="cards" onclick="showTab('cards')">📱 BÁN THẺ</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
 
@@ -231,6 +232,21 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div class="panel" style="margin-top:16px"><h2>📋 LỊCH SỬ YÊU CẦU</h2><div id="myCreditRequests" class="tablewrap"></div></div>
  </section>
 
+ <section id="cards" class="panel hidden">
+  <div class="muted">CỬA HÀNG TIỆN ÍCH</div><h2>📱 ĐẶT MUA THẺ ĐIỆN THOẠI</h2>
+  <p class="notice">Đặt thẻ bằng thanh toán trực tiếp với cửa hàng, không dùng xu và không liên quan trò chơi. Sau khi gửi đơn, Admin sẽ liên hệ xác nhận thanh toán và giao mã. Website chưa tự động thu tiền hoặc phát mã.</p>
+  <div class="grid">
+   <article class="game"><div class="emoji">📶</div><h3>Viettel</h3><p>Thẻ nạp điện thoại Viettel</p><button onclick="chooseCardProvider('Viettel')">Chọn Viettel</button></article>
+   <article class="game"><div class="emoji">📱</div><h3>VinaPhone</h3><p>Thẻ nạp điện thoại VinaPhone</p><button onclick="chooseCardProvider('VinaPhone')">Chọn VinaPhone</button></article>
+   <article class="game"><div class="emoji">📡</div><h3>MobiFone</h3><p>Thẻ nạp điện thoại MobiFone</p><button onclick="chooseCardProvider('MobiFone')">Chọn MobiFone</button></article>
+  </div>
+  <div class="panel"><h2>Thông tin đặt thẻ</h2><label>Nhà mạng</label><select id="cardProvider"><option>Viettel</option><option>VinaPhone</option><option>MobiFone</option></select>
+   <label>Mệnh giá</label><select id="cardDenomination"><option value="10000">10.000đ</option><option value="20000">20.000đ</option><option value="50000">50.000đ</option><option value="100000">100.000đ</option><option value="200000">200.000đ</option><option value="500000">500.000đ</option></select>
+   <label>Số lượng (tối đa 10)</label><input id="cardQuantity" type="number" min="1" max="10" value="1">
+   <label>Số điện thoại hoặc thông tin liên hệ</label><input id="cardContact" maxlength="80" placeholder="Nhập thông tin để cửa hàng liên hệ">
+   <button onclick="submitCardOrder()">GỬI ĐƠN ĐẶT THẺ</button></div>
+  <div class="panel"><h2>Đơn đặt thẻ của tôi</h2><div id="myCardOrders" class="tablewrap">Chưa có đơn đặt.</div></div>
+ </section>
  <section id="admin" class="panel hidden">
   <h2>Quản lý người chơi</h2>
   <p class="muted">Chỉ Admin được cộng hoặc trừ xu. Tài khoản mới không tự nhận xu.</p>
@@ -238,6 +254,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <h2 style="margin-top:22px">Lịch sử cấp xu</h2>
   <div id="creditLogs" class="tablewrap"></div>
   <h2 style="margin-top:22px">Duyệt yêu cầu xu ảo</h2><div id="creditRequestsAdmin" class="tablewrap"></div>
+  <h2 style="margin-top:22px">Đơn đặt thẻ điện thoại</h2><div id="cardOrdersAdmin" class="tablewrap"></div>
  </section>
 </div>
 <div id="message" class="notice hidden"></div>
@@ -316,7 +333,7 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea","roomArea","credits","slotArea"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea","credits","cards","slotArea"].forEach(x=>$(x).classList.add("hidden"));
  if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
@@ -324,6 +341,7 @@ function showTab(name){
  );
  if(name==="lobby")loadCheckin();
  if(name==="history")loadHistory();
+ if(name==="cards")loadMyCardOrders();
  if(name==="credits"){$("walletBalance").textContent=Number(me?.coins||0).toLocaleString("vi-VN")+" xu";loadMyCreditRequests();}
  if(name==="admin"&&me?.role==="admin")loadAdmin();
 }
@@ -437,6 +455,10 @@ async function reviewCreditRequest(id,action){
  try{await api("/api/admin/credit-requests/"+id+"/review",{method:"POST",body:JSON.stringify({action})});await loadAdmin();await boot();showTab("admin");msg("Đã xử lý yêu cầu.","success");}catch(e){msg(e.message,"error")}
 }
 
+function chooseCardProvider(name){$("cardProvider").value=name;}
+async function submitCardOrder(){try{const d=await api("/api/card-orders",{method:"POST",body:JSON.stringify({provider:$("cardProvider").value,denomination:Number($("cardDenomination").value),quantity:Number($("cardQuantity").value),contact:$("cardContact").value})});$("cardContact").value="";await loadMyCardOrders();msg("Đã tạo đơn #"+d.item.id+". Admin sẽ liên hệ xác nhận thanh toán và giao thẻ.","success");}catch(e){msg(e.message,"error");}}
+async function loadMyCardOrders(){try{const d=await api("/api/card-orders");const st={pending:"Chờ xác nhận",confirmed:"Đã xác nhận",delivered:"Đã giao mã",cancelled:"Đã hủy"};$("myCardOrders").innerHTML=d.items.length?"<table><tr><th>Mã đơn</th><th>Nhà mạng</th><th>Mệnh giá</th><th>SL</th><th>Trạng thái</th></tr>"+d.items.map(x=>"<tr><td>#"+x.id+"</td><td>"+escapeHtml(x.provider)+"</td><td>"+Number(x.denomination).toLocaleString("vi-VN")+"đ</td><td>"+x.quantity+"</td><td>"+st[x.status]+"</td></tr>").join("")+"</table>":"Chưa có đơn đặt.";}catch(e){$("myCardOrders").textContent=e.message;}}
+async function updateCardOrder(id,status){try{await api("/api/admin/card-orders/"+id+"/status",{method:"POST",body:JSON.stringify({status})});await loadAdmin();msg("Đã cập nhật đơn thẻ.","success");}catch(e){msg(e.message,"error");}}
 function openSlot(){showTab("slotArea");}
 const slotSymbols=["🍒","🍋","🍉","⭐","🔔","💎","7️⃣"];
 let slotBusy=false;
@@ -475,7 +497,7 @@ async function loadHistory(){
 }
 async function loadAdmin(){
  try{
-  const [u,l,r]=await Promise.all([api("/api/admin/users"),api("/api/admin/logs"),api("/api/admin/credit-requests")]);
+  const [u,l,r,cards]=await Promise.all([api("/api/admin/users"),api("/api/admin/logs"),api("/api/admin/credit-requests"),api("/api/admin/card-orders")]);
   $("usersList").innerHTML=u.items.length?
    `<table><tr><th>Tài khoản</th><th>Xu</th><th>Cấp xu</th></tr>
    ${u.items.map(x=>`<tr>
@@ -496,6 +518,7 @@ async function loadAdmin(){
    <td>${escapeHtml(x.note)}</td>
    </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
   $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Nạp xu":"Rút xu")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
+  $("cardOrdersAdmin").innerHTML=cards.items.length?"<table><tr><th>Người chơi</th><th>Thẻ</th><th>Mệnh giá</th><th>SL</th><th>Liên hệ</th><th>Trạng thái</th><th>Xử lý</th></tr>"+cards.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+escapeHtml(x.provider)+"</td><td>"+Number(x.denomination).toLocaleString("vi-VN")+"đ</td><td>"+x.quantity+"</td><td>"+escapeHtml(x.contact)+"</td><td>"+escapeHtml(x.status)+"</td><td>"+(x.status==="pending"?"<button onclick=\'updateCardOrder("+x.id+",\"confirmed\")\'>Xác nhận</button> <button class=\'red\' onclick=\'updateCardOrder("+x.id+",\"cancelled\")\'>Hủy</button>":x.status==="confirmed"?"<button onclick=\'updateCardOrder("+x.id+",\"delivered\")\'>Đã giao mã</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có đơn đặt thẻ.";
  }catch(e){msg(e.message,"error")}
 }
 async function toggleUserLock(id,locked){
