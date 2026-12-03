@@ -39,6 +39,7 @@ form{max-width:420px}
 h2{color:var(--gold);margin:0 0 12px}
 .hidden{display:none!important}
 .notice{padding:12px;border-radius:9px;background:#29210f;color:#f7d77a;margin:10px 0;font-size:14px}
+.demo-qr{background:#fff;color:#111;padding:14px;border-radius:8px}
 .error{background:#391418;color:#ffb7b7}
 .success{background:#12301f;color:#b9ffd1}
 .dice{font-size:35px;letter-spacing:8px;text-align:center;margin:16px}
@@ -198,6 +199,15 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <section id="credits" class="panel hidden">
   <h2>NẠP / RÚT XU</h2>
   <p class="notice">Yêu cầu nạp hoặc rút xu được lưu trên máy chủ và hiển thị trong lịch sử. Admin sẽ kiểm tra rồi duyệt hoặc từ chối. Xu chỉ dùng nội bộ, không phải tiền thật.</p>
+  <section class="game" style="margin:14px 0">
+   <div class="row"><h3>🏦 NẠP QUA AGRIBANK · BẢN MÔ PHỎNG</h3><span class="muted">KHÔNG GIAO DỊCH THẬT</span></div>
+   <p class="muted">Khu vực minh họa cho bài tập. Không có QR thanh toán, không gửi lệnh đến ngân hàng và không xác nhận tiền đã chuyển.</p>
+   <label>Số tiền minh họa</label>
+   <select id="mockTransferAmount"><option value="50000">50.000₫</option><option value="100000">100.000₫</option><option value="500000">500.000₫</option><option value="1000000">1.000.000₫</option></select>
+   <button type="button" onclick="showMockTransfer()">TẠO THÔNG TIN CHUYỂN KHOẢN MẪU</button>
+   <div id="mockTransferResult" class="hidden notice" style="margin-top:12px"></div>
+   <p class="muted">Thông tin ngân hàng thật không được hiển thị trong bản mô phỏng. Để nạp xu nội bộ, hãy dùng chức năng gửi yêu cầu bên dưới.</p>
+  </section>
   <div class="grid">
    <article class="game">
     <div class="emoji">💰</div><h3>NẠP XU</h3>
@@ -374,6 +384,13 @@ function demoPaymentNotice(kind){
  if(kind==="rút tiền"&&!$("demoBank").value){msg("Vui lòng chọn ngân hàng minh họa.","error");return;}
  msg("Đây là bản demo giao diện: yêu cầu "+kind+" "+amount.toLocaleString("vi-VN")+" VNĐ chưa được gửi và không phát sinh giao dịch thật.","success");
  $("demoPaymentHistory").textContent="Yêu cầu demo "+kind+": "+amount.toLocaleString("vi-VN")+" VNĐ · Chưa gửi (bản trình diễn).";
+}
+function showMockTransfer(){
+ const amount=Number($("mockTransferAmount").value);
+ const content="LLWIN DEMO "+String(me?.id||me?.username||"USER").toUpperCase();
+ const box=$("mockTransferResult");
+ box.innerHTML="<strong>THÔNG TIN MẪU – KHÔNG CHUYỂN TIỀN</strong><br>Ngân hàng: Agribank (minh họa)<br>Số tiền: "+amount.toLocaleString("vi-VN")+"₫<br>Nội dung: "+escapeHtml(content)+"<br><br><strong>Trạng thái: CHƯA THANH TOÁN · KHÔNG CÓ GIAO DỊCH NGÂN HÀNG</strong>";
+ box.classList.remove("hidden");
 }
 async function sendCreditRequest(requestType){
  const isDeposit=requestType==="claim";
