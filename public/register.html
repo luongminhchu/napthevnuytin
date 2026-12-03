@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10101a">
+<title>Đăng ký tài khoản | LLWIN STORE</title>
+<style>
+:root{--gold:#ffd166;--line:#34344a;--text:#f7f7fc;--muted:#aaaabd}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#242044,#0d0d16 55%);color:var(--text);font-family:Arial,sans-serif;display:flex;flex-direction:column}
+header{padding:15px max(15px,calc((100% - 1050px)/2));background:#10101aee;border-bottom:1px solid var(--line)}
+.logo{font-size:25px;font-weight:1000;color:var(--gold);letter-spacing:1px}.logo span{color:#fff}
+main{width:min(100% - 24px,520px);margin:auto;padding:24px 0}
+.panel{background:linear-gradient(145deg,#1b1b2c,#141420);border:1px solid var(--line);border-radius:15px;padding:22px}
+h1{font-size:22px;color:var(--gold);margin:0 0 18px}label{display:block;font-size:13px;color:#ddd;margin-top:12px}
+input{width:100%;padding:13px;border-radius:8px;border:1px solid #4a4961;background:#10101a;color:#fff;margin:7px 0 12px;font:inherit}
+button{width:100%;border:0;border-radius:9px;padding:13px 15px;background:linear-gradient(135deg,#ffe39b,#dca83f);color:#18131c;font-weight:800;cursor:pointer;margin-top:8px}
+.notice{padding:12px;border-radius:9px;background:#302747;color:#e8ddff;margin:10px 0;font-size:13px;line-height:1.5}.error{background:#411e2a;color:#ffd1d6}
+a{color:var(--gold);font-weight:800;text-decoration:none}.muted{color:var(--muted);font-size:13px;line-height:1.6}footer{text-align:center;color:#777;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><div class="logo">LL<span>WIN</span> STORE</div></header>
+<main><section class="panel">
+<h1>📝 ĐĂNG KÝ TÀI KHOẢN</h1>
+<p class="muted">Tạo tài khoản mới để mua kim cương Free Fire và thẻ điện thoại.</p>
+<form id="registerForm">
+<label>Tên tài khoản (4–24 ký tự)</label><input id="regUser" required minlength="4" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username" placeholder="Nhập tên tài khoản">
+<label>Mật khẩu (ít nhất 8 ký tự)</label><input id="regPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Tạo mật khẩu">
+<button type="submit">TẠO TÀI KHOẢN</button>
+</form>
+<div id="message" class="notice" hidden></div>
+<p class="muted">Đã có tài khoản? <a href="/">Quay lại trang đăng nhập</a></p>
+</section></main>
+<footer>LLWIN STORE · Bảo vệ thông tin đăng nhập của bạn</footer>
+<script>
+const form=document.getElementById("registerForm"),message=document.getElementById("message");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=form.querySelector("button");button.disabled=true;button.textContent="ĐANG TẠO TÀI KHOẢN...";
+ try{
+  const response=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("regUser").value,password:document.getElementById("regPass").value})});
+  const data=await response.json().catch(()=>({error:"Không nhận được phản hồi từ máy chủ"}));
+  if(!response.ok)throw new Error(data.error||"Không thể đăng ký tài khoản");
+  message.hidden=false;message.textContent="Bạn đã đăng ký tài khoản thành công. Đang chuyển về trang chính...";
+  message.style.background="#123427";message.style.color="#b8ffdc";
+  window.location.href="/";
+ }catch(error){
+  message.hidden=false;message.textContent=error.message;message.className="notice error";
+  button.disabled=false;button.textContent="TẠO TÀI KHOẢN";
+ }
+});
+</script>
+</body></html>
