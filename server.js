@@ -97,7 +97,7 @@ async function initDb() {
   }
 }
 const cleanUser = u => ({ id: Number(u.id), username: u.username, role: u.role, coins: Number(u.coins), is_locked: Boolean(u.is_locked) });
-function auth(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Vui lòng đăng nhập"}); next(); }
+async function auth(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Vui lòng đăng nhập"}); try{const q=await pool.query("SELECT is_locked FROM users WHERE id=$1",[req.session.user.id]);if(!q.rowCount||q.rows[0].is_locked)return res.status(403).json({error:"Tài khoản đã bị khóa"});next();}catch(e){res.status(500).json({error:"Không thể xác minh tài khoản"});} }
 function admin(req,res,next){ if(!req.session.user || req.session.user.role!=="admin") return res.status(403).json({error:"Chỉ Admin được phép"}); next(); }
 function validUsername(s){ return typeof s==="string" && /^[a-zA-Z0-9_]{4,24}$/.test(s); }
 
