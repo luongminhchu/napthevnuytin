@@ -61,7 +61,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
 <main>
 <section class="hero">
  <h1>LLWIN – SẢNH GIẢI TRÍ</h1>
- <p>Không gian trò chơi trực tuyến hiện đại. Xu trong hệ thống chỉ do Admin cấp, không mua bán, không nạp/rút và không quy đổi thành tiền.</p>
+ <p>Không gian trò chơi trực tuyến hiện đại. Xu là điểm ảo nội bộ; yêu cầu cấp/trả xu cần Admin duyệt, không thanh toán hoặc quy đổi tiền thật.</p>
 </section>
 
 <div id="auth" class="grid">
@@ -104,6 +104,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <nav class="tabs">
   <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
+  <button data-tab="credits" onclick="showTab('credits')">Xu ảo</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
 
@@ -151,6 +152,15 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <h2>Lịch sử chơi</h2>
   <div id="historyList" class="tablewrap"></div>
  </section>
+ <section id="credits" class="panel hidden">
+  <h2>Yêu cầu xu ảo</h2>
+  <p class="muted">Chỉ là điểm nội bộ, không nhận tiền, không thanh toán và không quy đổi tiền thật.</p>
+  <label>Loại yêu cầu</label><select id="creditRequestType"><option value="claim">Xin Admin cấp xu</option><option value="return">Trả xu về hệ thống</option></select>
+  <label>Số xu</label><input id="creditRequestAmount" type="number" min="1" max="1000000" value="100">
+  <label>Ghi chú</label><input id="creditRequestNote" maxlength="200" placeholder="Lý do (không bắt buộc)">
+  <button onclick="sendCreditRequest()">GỬI YÊU CẦU</button>
+  <h2 style="margin-top:22px">Yêu cầu của tôi</h2><div id="myCreditRequests" class="tablewrap"></div>
+ </section>
 
  <section id="admin" class="panel hidden">
   <h2>Quản lý người chơi</h2>
@@ -158,11 +168,12 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div id="usersList" class="tablewrap"></div>
   <h2 style="margin-top:22px">Lịch sử cấp xu</h2>
   <div id="creditLogs" class="tablewrap"></div>
+  <h2 style="margin-top:22px">Duyệt yêu cầu xu ảo</h2><div id="creditRequestsAdmin" class="tablewrap"></div>
  </section>
 </div>
 <div id="message" class="notice hidden"></div>
 </main>
-<footer>LLWIN · Giải trí bằng xu ảo nội bộ · Không nạp/rút tiền · Không quy đổi tiền thật</footer>
+<footer>LLWIN · Điểm ảo nội bộ · Không thanh toán · Không quy đổi tiền thật</footer>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -240,6 +251,7 @@ function showTab(name){
   b.classList.toggle("active",b.dataset.tab===name)
  );
  if(name==="history")loadHistory();
+ if(name==="credits")loadMyCreditRequests();
  if(name==="admin"&&me?.role==="admin")loadAdmin();
 }
 function openGame(){
@@ -272,6 +284,17 @@ function escapeHtml(s){
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
+async function sendCreditRequest(){
+ const amount=Number($("creditRequestAmount").value),requestType=$("creditRequestType").value,note=$("creditRequestNote").value;
+ try{await api("/api/credit-requests",{method:"POST",body:JSON.stringify({requestType,amount,note})});$("creditRequestNote").value="";await loadMyCreditRequests();msg("Đã gửi yêu cầu, vui lòng chờ Admin duyệt.","success");}catch(e){msg(e.message,"error")}
+}
+async function loadMyCreditRequests(){
+ try{const d=await api("/api/credit-requests");const names={claim:"Xin cấp xu",return:"Trả xu về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
+ $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
+}
+async function reviewCreditRequest(id,action){
+ try{await api("/api/admin/credit-requests/"+id+"/review",{method:"POST",body:JSON.stringify({action})});await loadAdmin();await boot();showTab("admin");msg("Đã xử lý yêu cầu.","success");}catch(e){msg(e.message,"error")}
+}
 async function loadHistory(){
  try{
   const d=await api("/api/history");
@@ -287,10 +310,7 @@ async function loadHistory(){
 }
 async function loadAdmin(){
  try{
-  const [u,l]=await Promise.all([
-   api("/api/admin/users"),
-   api("/api/admin/logs")
-  ]);
+  const [u,l,r]=await Promise.all([api("/api/admin/users"),api("/api/admin/logs"),api("/api/admin/credit-requests")]);
   $("usersList").innerHTML=u.items.length?
    `<table><tr><th>Tài khoản</th><th>Xu</th><th>Cấp xu</th></tr>
    ${u.items.map(x=>`<tr>
@@ -309,6 +329,7 @@ async function loadAdmin(){
    <td>${x.balance_after}</td>
    <td>${escapeHtml(x.note)}</td>
    </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
+  $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Xin cấp":"Trả về")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
  }catch(e){msg(e.message,"error")}
 }
 async function credit(id,name,sign){
