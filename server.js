@@ -42,7 +42,8 @@ async function initDb(){
  await pool.query("UPDATE service_orders SET refunded_at=updated_at WHERE status='cancelled' AND refunded_at IS NULL");
  await pool.query("CREATE TABLE IF NOT EXISTS card_code_stock(id BIGSERIAL PRIMARY KEY,sku VARCHAR(40) NOT NULL REFERENCES service_catalog(sku),card_code VARCHAR(120) NOT NULL,serial_number VARCHAR(120) NOT NULL,status VARCHAR(12) NOT NULL DEFAULT 'available' CHECK(status IN ('available','sold')),order_id BIGINT REFERENCES service_orders(id),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(sku,card_code))");
  await pool.query("CREATE TABLE IF NOT EXISTS shop_settings(setting_key VARCHAR(40) PRIMARY KEY,setting_value TEXT NOT NULL DEFAULT '')");
- for(const [key,value] of [["bank_name","Agribank"],["account_name","SUNG A CHU"],["account_number","8888817341750"],["payment_note","Chuyển khoản đúng nội dung mã đơn hàng"]])await pool.query("INSERT INTO shop_settings(setting_key,setting_value) VALUES($1,$2) ON CONFLICT(setting_key) DO NOTHING",[key,value]);
+ for(const [key,value] of [["bank_name",""],["account_name","SUNG A CHU"],["account_number","8888817341750"],["payment_note","Chuyển khoản đúng nội dung mã đơn hàng"]])await pool.query("INSERT INTO shop_settings(setting_key,setting_value) VALUES($1,$2) ON CONFLICT(setting_key) DO NOTHING",[key,value]);
+ await pool.query("UPDATE shop_settings SET setting_value='' WHERE setting_key='bank_name' AND setting_value='Agribank'");
  for(const item of catalogDefaults)await pool.query("INSERT INTO service_catalog(sku,service_type,title,price) VALUES($1,$2,$3,$4) ON CONFLICT(sku) DO NOTHING",item);
  const a=await pool.query("SELECT id FROM users WHERE username=$1",[ADMIN_USERNAME]),hash=await bcrypt.hash(ADMIN_PASSWORD,12);
  if(a.rowCount)await pool.query("UPDATE users SET role='admin',password_hash=$1 WHERE username=$2",[hash,ADMIN_USERNAME]);
