@@ -17,7 +17,7 @@ app.set("trust proxy",1);app.use(helmet({contentSecurityPolicy:false}));app.use(
 app.use(session({store:new PgSession({pool,tableName:"user_sessions",createTableIfMissing:true}),secret:SESSION_SECRET,resave:false,saveUninitialized:false,cookie:{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",maxAge:7*24*60*60*1000}}));
 app.use("/api",rateLimit({windowMs:60000,limit:120,standardHeaders:"draft-7",legacyHeaders:false}));
 const catalogDefaults=[
-["ff_100","freefire","Free Fire · 100 kim cương",0],["ff_210","freefire","Free Fire · 210 kim cương",0],["ff_530","freefire","Free Fire · 530 kim cương",0],["ff_1080","freefire","Free Fire · 1.080 kim cương",0],["ff_2200","freefire","Free Fire · 2.200 kim cương",0],
+["ff_25","freefire","Free Fire · 25 kim cương",5000],["ff_51","freefire","Free Fire · 51 kim cương",10000],["ff_113","freefire","Free Fire · 113 kim cương",20000],["ff_283","freefire","Free Fire · 283 kim cương",50000],["ff_566","freefire","Free Fire · 566 kim cương",100000],["ff_1132","freefire","Free Fire · 1.132 kim cương",200000],["ff_2830","freefire","Free Fire · 2.830 kim cương",500000],["ff_5750","freefire","Free Fire · 5.750 kim cương",1000000],["ff_11500","freefire","Free Fire · 11.500 kim cương",2000000],
 ["vt_10","sim_card","Thẻ Viettel · 10.000đ",0],["vt_20","sim_card","Thẻ Viettel · 20.000đ",0],["vt_50","sim_card","Thẻ Viettel · 50.000đ",0],["vt_100","sim_card","Thẻ Viettel · 100.000đ",0],["vt_200","sim_card","Thẻ Viettel · 200.000đ",0],["vt_500","sim_card","Thẻ Viettel · 500.000đ",0],
 ["vn_10","sim_card","Thẻ VinaPhone · 10.000đ",0],["vn_20","sim_card","Thẻ VinaPhone · 20.000đ",0],["vn_50","sim_card","Thẻ VinaPhone · 50.000đ",0],["vn_100","sim_card","Thẻ VinaPhone · 100.000đ",0],["vn_200","sim_card","Thẻ VinaPhone · 200.000đ",0],["vn_500","sim_card","Thẻ VinaPhone · 500.000đ",0],
 ["mb_10","sim_card","Thẻ MobiFone · 10.000đ",0],["mb_20","sim_card","Thẻ MobiFone · 20.000đ",0],["mb_50","sim_card","Thẻ MobiFone · 50.000đ",0],["mb_100","sim_card","Thẻ MobiFone · 100.000đ",0],["mb_200","sim_card","Thẻ MobiFone · 200.000đ",0],["mb_500","sim_card","Thẻ MobiFone · 500.000đ",0],
@@ -45,6 +45,7 @@ async function initDb(){
  for(const [key,value] of [["bank_name",""],["account_name","SUNG A CHU"],["account_number","8888817341750"],["payment_note","Chuyển khoản đúng nội dung mã đơn hàng"]])await pool.query("INSERT INTO shop_settings(setting_key,setting_value) VALUES($1,$2) ON CONFLICT(setting_key) DO NOTHING",[key,value]);
  await pool.query("UPDATE shop_settings SET setting_value='' WHERE setting_key='bank_name' AND setting_value='Agribank'");
  for(const item of catalogDefaults)await pool.query("INSERT INTO service_catalog(sku,service_type,title,price) VALUES($1,$2,$3,$4) ON CONFLICT(sku) DO NOTHING",item);
+ await pool.query("UPDATE service_catalog SET active=FALSE WHERE sku IN ('ff_100','ff_210','ff_530','ff_1080','ff_2200')");
  const a=await pool.query("SELECT id FROM users WHERE username=$1",[ADMIN_USERNAME]),hash=await bcrypt.hash(ADMIN_PASSWORD,12);
  if(a.rowCount)await pool.query("UPDATE users SET role='admin',password_hash=$1 WHERE username=$2",[hash,ADMIN_USERNAME]);
  else await pool.query("INSERT INTO users(username,password_hash,role) VALUES($1,$2,'admin')",[ADMIN_USERNAME,hash]);
