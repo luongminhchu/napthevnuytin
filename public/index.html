@@ -322,7 +322,8 @@ function showTab(name){
  document.querySelectorAll(".tabs button").forEach(b=>
   b.classList.toggle("active",b.dataset.tab===name)
  );
- if(name==="lobby")loadCheckin();\n if(name==="history")loadHistory();
+ if(name==="lobby")loadCheckin();
+ if(name==="history")loadHistory();
  if(name==="credits"){$("walletBalance").textContent=Number(me?.coins||0).toLocaleString("vi-VN")+" xu";loadMyCreditRequests();}
  if(name==="admin"&&me?.role==="admin")loadAdmin();
 }
