@@ -81,7 +81,13 @@ async function initDb() {
       reviewed_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-  `);
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_locked BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE TABLE IF NOT EXISTS game_rooms (id BIGSERIAL PRIMARY KEY,name VARCHAR(60) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    CREATE TABLE IF NOT EXISTS room_rounds (id BIGSERIAL PRIMARY KEY,room_id BIGINT NOT NULL REFERENCES game_rooms(id),status VARCHAR(12) NOT NULL DEFAULT 'betting' CHECK(status IN ('betting','settled')),starts_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),ends_at TIMESTAMPTZ NOT NULL,dice JSONB,total INTEGER,outcome VARCHAR(3),settled_at TIMESTAMPTZ);
+    CREATE INDEX IF NOT EXISTS room_rounds_room_id_id_idx ON room_rounds(room_id,id DESC);
+    CREATE TABLE IF NOT EXISTS room_bets (id BIGSERIAL PRIMARY KEY,round_id BIGINT NOT NULL REFERENCES room_rounds(id),user_id BIGINT NOT NULL REFERENCES users(id),choice VARCHAR(3) NOT NULL CHECK(choice IN ('tai','xiu')),stake BIGINT NOT NULL CHECK(stake>0),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(round_id,user_id));
+    INSERT INTO game_rooms(name) SELECT 'Phòng Tài Xỉu chung' WHERE NOT EXISTS (SELECT 1 FROM game_rooms);  `);
   const admin = await pool.query("SELECT id FROM users WHERE username=$1", [ADMIN_USERNAME]);
   const hash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   if (admin.rowCount) {
@@ -90,7 +96,7 @@ async function initDb() {
     await pool.query("INSERT INTO users(username,password_hash,role,coins) VALUES($1,$2,'admin',0)", [ADMIN_USERNAME, hash]);
   }
 }
-const cleanUser = u => ({ id: Number(u.id), username: u.username, role: u.role, coins: Number(u.coins) });
+const cleanUser = u => ({ id: Number(u.id), username: u.username, role: u.role, coins: Number(u.coins), is_locked: Boolean(u.is_locked) });
 function auth(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Vui lòng đăng nhập"}); next(); }
 function admin(req,res,next){ if(!req.session.user || req.session.user.role!=="admin") return res.status(403).json({error:"Chỉ Admin được phép"}); next(); }
 function validUsername(s){ return typeof s==="string" && /^[a-zA-Z0-9_]{4,24}$/.test(s); }
@@ -112,6 +118,7 @@ app.post("/api/login", async (req,res)=>{
   try {
     const q=await pool.query("SELECT * FROM users WHERE username=$1",[username]);
     if(!q.rowCount || !(await bcrypt.compare(password,q.rows[0].password_hash))) return res.status(401).json({error:"Sai tài khoản hoặc mật khẩu"});
+    if(q.rows[0].is_locked) return res.status(403).json({error:"Tài khoản đã bị khóa. Vui lòng liên hệ Admin."});
     req.session.regenerate(err=>{
       if(err) return res.status(500).json({error:"Không thể tạo phiên đăng nhập"});
       req.session.user=cleanUser(q.rows[0]);
@@ -121,7 +128,7 @@ app.post("/api/login", async (req,res)=>{
 });
 app.post("/api/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/me",auth,async(req,res)=>{
-  const q=await pool.query("SELECT id,username,role,coins FROM users WHERE id=$1",[req.session.user.id]);
+  const q=await pool.query("SELECT id,username,role,coins,is_locked FROM users WHERE id=$1",[req.session.user.id]);
   if(!q.rowCount){req.session.destroy(()=>{});return res.status(401).json({error:"Tài khoản không tồn tại"});}
   req.session.user=cleanUser(q.rows[0]); res.json({user:req.session.user});
 });
@@ -134,8 +141,15 @@ app.get("/api/history",auth,async(req,res)=>{
   res.json({items:q.rows.map(x=>({...x,stake:Number(x.stake),change_amount:Number(x.change_amount),balance_after:Number(x.balance_after)}))});
 });
 app.get("/api/admin/users",admin,async(req,res)=>{
-  const q=await pool.query("SELECT id,username,coins,created_at FROM users WHERE role='player' ORDER BY created_at DESC LIMIT 300");
+  const q=await pool.query("SELECT id,username,coins,is_locked,created_at FROM users WHERE role='player' ORDER BY created_at DESC LIMIT 300");
   res.json({items:q.rows.map(x=>({...x,id:Number(x.id),coins:Number(x.coins)}))});
+});
+app.post("/api/admin/users/:id/lock",admin,async(req,res)=>{
+ const id=Number(req.params.id),locked=Boolean(req.body.locked);
+ if(!Number.isSafeInteger(id))return res.status(400).json({error:"Tài khoản không hợp lệ"});
+ const q=await pool.query("UPDATE users SET is_locked=$1 WHERE id=$2 AND role=$3 RETURNING id,is_locked",[locked,id,"player"]);
+ if(!q.rowCount)return res.status(404).json({error:"Không tìm thấy người chơi"});
+ res.json({ok:true,is_locked:q.rows[0].is_locked});
 });
 app.post("/api/admin/credits",admin,async(req,res)=>{
   const userId=Number(req.body.userId), amount=Number(req.body.amount), note=String(req.body.note||"").slice(0,200);
