@@ -61,7 +61,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
 <main>
 <section class="hero">
  <h1>LLWIN – SẢNH GIẢI TRÍ</h1>
- <p>Không gian trò chơi trực tuyến hiện đại. Xu trong hệ thống chỉ do Admin cấp, không mua bán, không nạp/rút và không quy đổi thành tiền.</p>
+ <p>Không gian trò chơi trực tuyến hiện đại. Xu là điểm ảo nội bộ; yêu cầu cấp/trả xu cần Admin duyệt, không thanh toán hoặc quy đổi tiền thật.</p>
 </section>
 
 <div id="auth" class="grid">
@@ -104,6 +104,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <nav class="tabs">
   <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
+  <button data-tab="credits" onclick="showTab('credits')">Xu ảo</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
 
@@ -114,6 +115,11 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
     <h3>Tài Xỉu</h3>
     <p>Đoán tổng điểm ba xúc xắc. Chỉ dùng xu ảo.</p>
     <button onclick="openGame()">Vào trò chơi</button>
+   </article>
+   <article class="game">
+    <div class="emoji">👥</div><h3>Phòng Tài Xỉu chung</h3>
+    <p>Chơi cùng người khác trong một ván chung, đồng hồ và kết quả do máy chủ điều khiển.</p>
+    <button onclick="openRoom()">Vào phòng chung</button>
    </article>
    <article class="game">
     <div class="emoji">🃏</div>
@@ -147,9 +153,29 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div id="gameResult"></div>
  </section>
 
+ <section id="roomArea" class="panel hidden">
+  <div class="row"><h2>Phòng Tài Xỉu chung</h2><button class="secondary" onclick="showTab(&quot;lobby&quot;)">Quay lại sảnh</button></div>
+  <p class="muted">Mọi người cùng đặt cửa trong một ván. Máy chủ chốt cửa, tung xúc xắc và trả thưởng.</p>
+  <div class="notice" id="roomRoundInfo">Đang kết nối phòng...</div>
+  <div class="dice" id="roomDice">🎲 🎲 🎲</div>
+  <div class="row"><div><div class="muted">Thời gian còn lại</div><div class="balance" id="roomCountdown">--</div></div><div><div class="muted">Người đã đặt</div><div class="balance" id="roomBetCount">0</div></div></div>
+  <label>Mức xu</label><input id="roomStake" type="number" min="1" max="1000000" value="10">
+  <div class="grid"><button onclick="placeRoomBetTai()">ĐẶT TÀI</button><button class="red" onclick="placeRoomBetXiu()">ĐẶT XỈU</button></div>
+  <div id="roomMyBet" class="notice">Bạn chưa đặt cửa trong ván này.</div>
+  <h2 style="margin-top:20px">Kết quả gần đây</h2><div id="roomHistory" class="tablewrap"></div>
+ </section>
  <section id="history" class="panel hidden">
   <h2>Lịch sử chơi</h2>
   <div id="historyList" class="tablewrap"></div>
+ </section>
+ <section id="credits" class="panel hidden">
+  <h2>Yêu cầu xu ảo</h2>
+  <p class="muted">Chỉ là điểm nội bộ, không nhận tiền, không thanh toán và không quy đổi tiền thật.</p>
+  <label>Loại yêu cầu</label><select id="creditRequestType"><option value="claim">Xin Admin cấp xu</option><option value="return">Trả xu về hệ thống</option></select>
+  <label>Số xu</label><input id="creditRequestAmount" type="number" min="1" max="1000000" value="100">
+  <label>Ghi chú</label><input id="creditRequestNote" maxlength="200" placeholder="Lý do (không bắt buộc)">
+  <button onclick="sendCreditRequest()">GỬI YÊU CẦU</button>
+  <h2 style="margin-top:22px">Yêu cầu của tôi</h2><div id="myCreditRequests" class="tablewrap"></div>
  </section>
 
  <section id="admin" class="panel hidden">
@@ -158,15 +184,16 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div id="usersList" class="tablewrap"></div>
   <h2 style="margin-top:22px">Lịch sử cấp xu</h2>
   <div id="creditLogs" class="tablewrap"></div>
+  <h2 style="margin-top:22px">Duyệt yêu cầu xu ảo</h2><div id="creditRequestsAdmin" class="tablewrap"></div>
  </section>
 </div>
 <div id="message" class="notice hidden"></div>
 </main>
-<footer>LLWIN · Giải trí bằng xu ảo nội bộ · Không nạp/rút tiền · Không quy đổi tiền thật</footer>
+<footer>LLWIN · Điểm ảo nội bộ · Không thanh toán · Không quy đổi tiền thật</footer>
 
 <script>
 const $=id=>document.getElementById(id);
-let me=null;
+let me=null,roomPoll=null,activeRoom=1;
 
 function msg(t,kind=""){
  const e=$("message");
@@ -234,14 +261,29 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea","credits"].forEach(x=>$(x).classList.add("hidden"));
+ if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
   b.classList.toggle("active",b.dataset.tab===name)
  );
  if(name==="history")loadHistory();
+ if(name==="credits")loadMyCreditRequests();
  if(name==="admin"&&me?.role==="admin")loadAdmin();
 }
+async function openRoom(){showTab("roomArea");await refreshRoom();if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(refreshRoom,2000);}
+async function refreshRoom(){
+ try{const d=await api("/api/rooms/"+activeRoom+"/state"),r=d.round;
+ $("roomRoundInfo").textContent=r.status==="betting"?"Ván #"+r.id+" · ĐANG NHẬN CỬA":"VÁN #"+r.id+" · KẾT QUẢ: "+r.total+" · "+r.outcome.toUpperCase();
+ $("roomCountdown").textContent=r.status==="betting"?r.secondsLeft+" giây":"Đã chốt";$("roomBetCount").textContent=r.betCount;$("coins").textContent=d.round.balance.toLocaleString("vi-VN");
+ $("roomDice").textContent=r.dice?r.dice.map(n=>["","⚀","⚁","⚂","⚃","⚄","⚅"][n]).join("　"):"🎲　🎲　🎲";
+ $("roomMyBet").textContent=r.myBet?"Bạn đã đặt "+r.myBet.choice.toUpperCase()+" · "+Number(r.myBet.stake).toLocaleString("vi-VN")+" xu":"Bạn chưa đặt cửa trong ván này.";
+ $("roomHistory").innerHTML=d.history.length?"<table><tr><th>Ván</th><th>Xúc xắc</th><th>Tổng</th><th>Kết quả</th></tr>"+d.history.map(x=>"<tr><td>#"+x.id+"</td><td>"+(x.dice||[]).join(" - ")+"</td><td>"+x.total+"</td><td>"+String(x.outcome).toUpperCase()+"</td></tr>").join("")+"</table>":"Chưa có kết quả.";
+ }catch(e){$("roomRoundInfo").textContent=e.message;}
+}
+async function placeRoomBet(choice){try{const d=await api("/api/rooms/"+activeRoom+"/bet",{method:"POST",body:JSON.stringify({choice,stake:Number($("roomStake").value)})});$("coins").textContent=Number(d.balance).toLocaleString("vi-VN");await refreshRoom();msg("Đặt cửa thành công.","success");}catch(e){msg(e.message,"error");await refreshRoom();}}
+function placeRoomBetTai(){placeRoomBet("tai")}
+function placeRoomBetXiu(){placeRoomBet("xiu")}
 function openGame(){
  showTab("gameArea");
  $("gameResult").textContent="";
@@ -272,6 +314,17 @@ function escapeHtml(s){
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
+async function sendCreditRequest(){
+ const amount=Number($("creditRequestAmount").value),requestType=$("creditRequestType").value,note=$("creditRequestNote").value;
+ try{await api("/api/credit-requests",{method:"POST",body:JSON.stringify({requestType,amount,note})});$("creditRequestNote").value="";await loadMyCreditRequests();msg("Đã gửi yêu cầu, vui lòng chờ Admin duyệt.","success");}catch(e){msg(e.message,"error")}
+}
+async function loadMyCreditRequests(){
+ try{const d=await api("/api/credit-requests");const names={claim:"Xin cấp xu",return:"Trả xu về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
+ $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
+}
+async function reviewCreditRequest(id,action){
+ try{await api("/api/admin/credit-requests/"+id+"/review",{method:"POST",body:JSON.stringify({action})});await loadAdmin();await boot();showTab("admin");msg("Đã xử lý yêu cầu.","success");}catch(e){msg(e.message,"error")}
+}
 async function loadHistory(){
  try{
   const d=await api("/api/history");
@@ -287,10 +340,7 @@ async function loadHistory(){
 }
 async function loadAdmin(){
  try{
-  const [u,l]=await Promise.all([
-   api("/api/admin/users"),
-   api("/api/admin/logs")
-  ]);
+  const [u,l,r]=await Promise.all([api("/api/admin/users"),api("/api/admin/logs"),api("/api/admin/credit-requests")]);
   $("usersList").innerHTML=u.items.length?
    `<table><tr><th>Tài khoản</th><th>Xu</th><th>Cấp xu</th></tr>
    ${u.items.map(x=>`<tr>
@@ -299,6 +349,7 @@ async function loadAdmin(){
    <td>
    <button onclick="credit(${x.id},'${escapeHtml(x.username)}',1)">Cộng</button>
    <button class="red" onclick="credit(${x.id},'${escapeHtml(x.username)}',-1)">Trừ</button>
+   <button class="secondary" onclick="toggleUserLock(${x.id},${!x.is_locked})">${x.is_locked?"Mở khóa":"Khóa"}</button>
    </td></tr>`).join("")}</table>`:"Chưa có người chơi.";
   $("creditLogs").innerHTML=l.items.length?
    `<table><tr><th>Người chơi</th><th>Admin</th><th>Biến động</th><th>Số dư</th><th>Ghi chú</th></tr>
@@ -309,7 +360,12 @@ async function loadAdmin(){
    <td>${x.balance_after}</td>
    <td>${escapeHtml(x.note)}</td>
    </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
+  $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Xin cấp":"Trả về")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
  }catch(e){msg(e.message,"error")}
+}
+async function toggleUserLock(id,locked){
+ try{await api("/api/admin/users/"+id+"/lock",{method:"POST",body:JSON.stringify({locked})});await loadAdmin();msg(locked?"Đã khóa tài khoản.":"Đã mở khóa tài khoản.","success");}
+ catch(e){msg(e.message,"error")}
 }
 async function credit(id,name,sign){
  const raw=prompt(`${sign>0?"Cộng":"Trừ"} bao nhiêu xu cho ${name}?`);

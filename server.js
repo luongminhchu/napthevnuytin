@@ -69,6 +69,25 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credit_requests (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id),
+      request_type VARCHAR(12) NOT NULL CHECK (request_type IN ('claim','return')),
+      amount BIGINT NOT NULL CHECK (amount > 0),
+      note VARCHAR(200) NOT NULL DEFAULT '',
+      status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+      reviewed_by BIGINT REFERENCES users(id),
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_locked BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE TABLE IF NOT EXISTS game_rooms (id BIGSERIAL PRIMARY KEY,name VARCHAR(60) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    CREATE TABLE IF NOT EXISTS room_rounds (id BIGSERIAL PRIMARY KEY,room_id BIGINT NOT NULL REFERENCES game_rooms(id),status VARCHAR(12) NOT NULL DEFAULT 'betting' CHECK(status IN ('betting','settled')),starts_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),ends_at TIMESTAMPTZ NOT NULL,dice JSONB,total INTEGER,outcome VARCHAR(3),settled_at TIMESTAMPTZ);
+    CREATE INDEX IF NOT EXISTS room_rounds_room_id_id_idx ON room_rounds(room_id,id DESC);
+    CREATE TABLE IF NOT EXISTS room_bets (id BIGSERIAL PRIMARY KEY,round_id BIGINT NOT NULL REFERENCES room_rounds(id),user_id BIGINT NOT NULL REFERENCES users(id),choice VARCHAR(3) NOT NULL CHECK(choice IN ('tai','xiu')),stake BIGINT NOT NULL CHECK(stake>0),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(round_id,user_id));
+    INSERT INTO game_rooms(name) SELECT 'Phòng Tài Xỉu chung' WHERE NOT EXISTS (SELECT 1 FROM game_rooms);  `);
   const admin = await pool.query("SELECT id FROM users WHERE username=$1", [ADMIN_USERNAME]);
   const hash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   if (admin.rowCount) {
@@ -77,8 +96,8 @@ async function initDb() {
     await pool.query("INSERT INTO users(username,password_hash,role,coins) VALUES($1,$2,'admin',0)", [ADMIN_USERNAME, hash]);
   }
 }
-const cleanUser = u => ({ id: Number(u.id), username: u.username, role: u.role, coins: Number(u.coins) });
-function auth(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Vui lòng đăng nhập"}); next(); }
+const cleanUser = u => ({ id: Number(u.id), username: u.username, role: u.role, coins: Number(u.coins), is_locked: Boolean(u.is_locked) });
+async function auth(req,res,next){ if(!req.session.user) return res.status(401).json({error:"Vui lòng đăng nhập"}); try{const q=await pool.query("SELECT is_locked FROM users WHERE id=$1",[req.session.user.id]);if(!q.rowCount||q.rows[0].is_locked)return res.status(403).json({error:"Tài khoản đã bị khóa"});next();}catch(e){res.status(500).json({error:"Không thể xác minh tài khoản"});} }
 function admin(req,res,next){ if(!req.session.user || req.session.user.role!=="admin") return res.status(403).json({error:"Chỉ Admin được phép"}); next(); }
 function validUsername(s){ return typeof s==="string" && /^[a-zA-Z0-9_]{4,24}$/.test(s); }
 
@@ -99,6 +118,7 @@ app.post("/api/login", async (req,res)=>{
   try {
     const q=await pool.query("SELECT * FROM users WHERE username=$1",[username]);
     if(!q.rowCount || !(await bcrypt.compare(password,q.rows[0].password_hash))) return res.status(401).json({error:"Sai tài khoản hoặc mật khẩu"});
+    if(q.rows[0].is_locked) return res.status(403).json({error:"Tài khoản đã bị khóa. Vui lòng liên hệ Admin."});
     req.session.regenerate(err=>{
       if(err) return res.status(500).json({error:"Không thể tạo phiên đăng nhập"});
       req.session.user=cleanUser(q.rows[0]);
@@ -108,7 +128,7 @@ app.post("/api/login", async (req,res)=>{
 });
 app.post("/api/logout",(req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get("/api/me",auth,async(req,res)=>{
-  const q=await pool.query("SELECT id,username,role,coins FROM users WHERE id=$1",[req.session.user.id]);
+  const q=await pool.query("SELECT id,username,role,coins,is_locked FROM users WHERE id=$1",[req.session.user.id]);
   if(!q.rowCount){req.session.destroy(()=>{});return res.status(401).json({error:"Tài khoản không tồn tại"});}
   req.session.user=cleanUser(q.rows[0]); res.json({user:req.session.user});
 });
@@ -121,8 +141,15 @@ app.get("/api/history",auth,async(req,res)=>{
   res.json({items:q.rows.map(x=>({...x,stake:Number(x.stake),change_amount:Number(x.change_amount),balance_after:Number(x.balance_after)}))});
 });
 app.get("/api/admin/users",admin,async(req,res)=>{
-  const q=await pool.query("SELECT id,username,coins,created_at FROM users WHERE role='player' ORDER BY created_at DESC LIMIT 300");
+  const q=await pool.query("SELECT id,username,coins,is_locked,created_at FROM users WHERE role='player' ORDER BY created_at DESC LIMIT 300");
   res.json({items:q.rows.map(x=>({...x,id:Number(x.id),coins:Number(x.coins)}))});
+});
+app.post("/api/admin/users/:id/lock",admin,async(req,res)=>{
+ const id=Number(req.params.id),locked=Boolean(req.body.locked);
+ if(!Number.isSafeInteger(id))return res.status(400).json({error:"Tài khoản không hợp lệ"});
+ const q=await pool.query("UPDATE users SET is_locked=$1 WHERE id=$2 AND role=$3 RETURNING id,is_locked",[locked,id,"player"]);
+ if(!q.rowCount)return res.status(404).json({error:"Không tìm thấy người chơi"});
+ res.json({ok:true,is_locked:q.rows[0].is_locked});
 });
 app.post("/api/admin/credits",admin,async(req,res)=>{
   const userId=Number(req.body.userId), amount=Number(req.body.amount), note=String(req.body.note||"").slice(0,200);
@@ -147,6 +174,44 @@ app.get("/api/admin/logs",admin,async(req,res)=>{
   res.json({items:q.rows.map(x=>({...x,amount:Number(x.amount),balance_after:Number(x.balance_after)}))});
 });
 
+// Virtual point requests only: no payments or cash conversion.
+app.post("/api/credit-requests",auth,async(req,res)=>{
+  const type=req.body.requestType, amount=Number(req.body.amount), note=String(req.body.note||"").slice(0,200);
+  if(!["claim","return"].includes(type)||!Number.isSafeInteger(amount)||amount<1||amount>1000000) return res.status(400).json({error:"Loại yêu cầu hoặc số xu không hợp lệ"});
+  try {
+    const q=await pool.query("INSERT INTO credit_requests(user_id,request_type,amount,note) VALUES($1,$2,$3,$4) RETURNING id,request_type,amount,note,status,created_at",[req.session.user.id,type,amount,note]);
+    res.json({item:{...q.rows[0],amount:Number(q.rows[0].amount)}});
+  } catch(e){console.error(e);res.status(500).json({error:"Không thể gửi yêu cầu"});}
+});
+app.get("/api/credit-requests",auth,async(req,res)=>{
+  const q=await pool.query("SELECT id,request_type,amount,note,status,created_at,reviewed_at FROM credit_requests WHERE user_id=$1 ORDER BY id DESC LIMIT 50",[req.session.user.id]);
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id),amount:Number(x.amount)}))});
+});
+app.get("/api/admin/credit-requests",admin,async(req,res)=>{
+  const q=await pool.query("SELECT r.id,r.request_type,r.amount,r.note,r.status,r.created_at,u.username FROM credit_requests r JOIN users u ON u.id=r.user_id ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,r.id DESC LIMIT 200");
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id),amount:Number(x.amount)}))});
+});
+app.post("/api/admin/credit-requests/:id/review",admin,async(req,res)=>{
+  const id=Number(req.params.id), action=req.body.action;
+  if(!Number.isSafeInteger(id)||!["approve","reject"].includes(action)) return res.status(400).json({error:"Yêu cầu không hợp lệ"});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const rq=await c.query("SELECT * FROM credit_requests WHERE id=$1 FOR UPDATE",[id]);
+    if(!rq.rowCount) throw Error("Không tìm thấy yêu cầu");
+    const r=rq.rows[0]; if(r.status!=="pending") throw Error("Yêu cầu đã được xử lý");
+    if(action==="approve"){
+      const uq=await c.query("SELECT id,coins FROM users WHERE id=$1 AND role='player' FOR UPDATE",[r.user_id]);
+      if(!uq.rowCount) throw Error("Không tìm thấy người chơi");
+      const delta=r.request_type==="claim"?Number(r.amount):-Number(r.amount), balance=Number(uq.rows[0].coins)+delta;
+      if(balance<0) throw Error("Người chơi không đủ xu để trả về hệ thống");
+      await c.query("UPDATE users SET coins=$1 WHERE id=$2",[balance,r.user_id]);
+      await c.query("INSERT INTO credit_logs(admin_id,user_id,amount,balance_after,note) VALUES($1,$2,$3,$4,$5)",[req.session.user.id,r.user_id,delta,balance,"Duyệt yêu cầu xu #"+id]);
+    }
+    await c.query("UPDATE credit_requests SET status=$1,reviewed_by=$2,reviewed_at=NOW() WHERE id=$3",[action==="approve"?"approved":"rejected",req.session.user.id,id]);
+    await c.query("COMMIT"); res.json({ok:true});
+  }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message});}finally{c.release();}
+});
 // Chỉ dùng xu ảo trong hệ thống, không có nạp/rút hay quy đổi tiền thật.
 app.post("/api/games/taixiu",auth,async(req,res)=>{
   const stake=Number(req.body.stake), choice=req.body.choice;
@@ -167,6 +232,59 @@ app.post("/api/games/taixiu",auth,async(req,res)=>{
   finally{client.release();}
 });
 
+// Multiplayer room: server owns the timer, dice and payout.
+async function getOrCreateRoomRound(client,roomId){
+  await client.query("SELECT pg_advisory_xact_lock($1)",[Number(roomId)]);
+  const q=await client.query("SELECT * FROM room_rounds WHERE room_id=$1 ORDER BY id DESC LIMIT 1 FOR UPDATE",[roomId]);
+  let round=q.rows[0];
+  if(!round || (round.status==="settled" && Date.now()-new Date(round.settled_at).getTime()>3000)){
+    const ins=await client.query("INSERT INTO room_rounds(room_id,ends_at) VALUES($1,NOW()+INTERVAL '20 seconds') RETURNING *",[roomId]);
+    round=ins.rows[0];
+  }
+  if(round.status==="betting" && new Date(round.ends_at).getTime()<=Date.now()){
+    const dice=[crypto.randomInt(1,7),crypto.randomInt(1,7),crypto.randomInt(1,7)],total=dice.reduce((a,b)=>a+b,0),outcome=total>=11?"tai":"xiu";
+    const bets=await client.query("SELECT user_id,stake,choice FROM room_bets WHERE round_id=$1",[round.id]);
+    for(const bet of bets.rows){if(bet.choice===outcome){await client.query("UPDATE users SET coins=coins+$1 WHERE id=$2",[Number(bet.stake)*2,bet.user_id]);}}
+    const done=await client.query("UPDATE room_rounds SET status='settled',dice=$1,total=$2,outcome=$3,settled_at=NOW() WHERE id=$4 RETURNING *",[JSON.stringify(dice),total,outcome,round.id]);
+    round=done.rows[0];
+  }
+  return round;
+}
+app.get("/api/rooms",auth,async(req,res)=>{
+  const q=await pool.query("SELECT id,name FROM game_rooms ORDER BY id");
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id)}))});
+});
+app.get("/api/rooms/:id/state",auth,async(req,res)=>{
+  const roomId=Number(req.params.id);if(!Number.isSafeInteger(roomId))return res.status(400).json({error:"Phòng không hợp lệ"});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const room=await c.query("SELECT id,name FROM game_rooms WHERE id=$1",[roomId]);if(!room.rowCount)throw Error("Không tìm thấy phòng");
+    const round=await getOrCreateRoomRound(c,roomId);
+    const count=await c.query("SELECT COUNT(*)::int AS count FROM room_bets WHERE round_id=$1",[round.id]);
+    const wallet=await c.query("SELECT coins FROM users WHERE id=$1",[req.session.user.id]);
+    const myBet=await c.query("SELECT choice,stake FROM room_bets WHERE round_id=$1 AND user_id=$2",[round.id,req.session.user.id]);
+    const history=await c.query("SELECT id,total,outcome,dice,settled_at FROM room_rounds WHERE room_id=$1 AND status='settled' ORDER BY id DESC LIMIT 8",[roomId]);
+    await c.query("COMMIT");
+    res.json({room:room.rows[0],round:{id:Number(round.id),status:round.status,endsAt:round.ends_at,secondsLeft:Math.max(0,Math.ceil((new Date(round.ends_at).getTime()-Date.now())/1000)),dice:round.dice,total:round.total,outcome:round.outcome,betCount:count.rows[0].count,balance:Number(wallet.rows[0].coins),myBet:myBet.rows[0]||null},history:history.rows.map(x=>({...x,id:Number(x.id)}))});
+  }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message});}finally{c.release();}
+});
+app.post("/api/rooms/:id/bet",auth,async(req,res)=>{
+  const roomId=Number(req.params.id),stake=Number(req.body.stake),choice=req.body.choice;
+  if(!Number.isSafeInteger(roomId)||!Number.isSafeInteger(stake)||stake<1||stake>1000000||!["tai","xiu"].includes(choice))return res.status(400).json({error:"Mức xu hoặc cửa chọn không hợp lệ"});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const round=await getOrCreateRoomRound(c,roomId);
+    if(round.status!=="betting"||new Date(round.ends_at).getTime()<=Date.now())throw Error("Đã hết thời gian đặt xu, chờ ván sau");
+    const u=await c.query("SELECT coins FROM users WHERE id=$1 FOR UPDATE",[req.session.user.id]);if(!u.rowCount||Number(u.rows[0].coins)<stake)throw Error("Không đủ xu ảo");
+    await c.query("INSERT INTO room_bets(round_id,user_id,choice,stake) VALUES($1,$2,$3,$4)",[round.id,req.session.user.id,choice,stake]);
+    const balance=Number(u.rows[0].coins)-stake;
+    await c.query("UPDATE users SET coins=$1 WHERE id=$2",[balance,req.session.user.id]);
+    await c.query("INSERT INTO game_logs(user_id,game,stake,result,change_amount,balance_after) VALUES($1,'Tài Xỉu phòng chung',$2,$3,$4,$5)",[req.session.user.id,stake,"Đặt "+choice.toUpperCase(),-stake,balance]);
+    await c.query("COMMIT");res.json({ok:true,balance});
+  }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.code==="23505"?"Bạn đã đặt cửa trong ván này":e.message});}finally{c.release();}
+});
 app.use(express.static(path.join(__dirname,"public")));
 app.get("*",(req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
 initDb().then(()=>app.listen(PORT,()=>console.log(`LLWIN running on ${PORT}`))).catch(e=>{console.error(e);process.exit(1);});
