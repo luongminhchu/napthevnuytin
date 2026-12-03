@@ -69,6 +69,19 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credit_requests (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id),
+      request_type VARCHAR(12) NOT NULL CHECK (request_type IN ('claim','return')),
+      amount BIGINT NOT NULL CHECK (amount > 0),
+      note VARCHAR(200) NOT NULL DEFAULT '',
+      status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+      reviewed_by BIGINT REFERENCES users(id),
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
   const admin = await pool.query("SELECT id FROM users WHERE username=$1", [ADMIN_USERNAME]);
   const hash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   if (admin.rowCount) {
@@ -147,6 +160,44 @@ app.get("/api/admin/logs",admin,async(req,res)=>{
   res.json({items:q.rows.map(x=>({...x,amount:Number(x.amount),balance_after:Number(x.balance_after)}))});
 });
 
+// Virtual point requests only: no payments or cash conversion.
+app.post("/api/credit-requests",auth,async(req,res)=>{
+  const type=req.body.requestType, amount=Number(req.body.amount), note=String(req.body.note||"").slice(0,200);
+  if(!["claim","return"].includes(type)||!Number.isSafeInteger(amount)||amount<1||amount>1000000) return res.status(400).json({error:"Loại yêu cầu hoặc số xu không hợp lệ"});
+  try {
+    const q=await pool.query("INSERT INTO credit_requests(user_id,request_type,amount,note) VALUES($1,$2,$3,$4) RETURNING id,request_type,amount,note,status,created_at",[req.session.user.id,type,amount,note]);
+    res.json({item:{...q.rows[0],amount:Number(q.rows[0].amount)}});
+  } catch(e){console.error(e);res.status(500).json({error:"Không thể gửi yêu cầu"});}
+});
+app.get("/api/credit-requests",auth,async(req,res)=>{
+  const q=await pool.query("SELECT id,request_type,amount,note,status,created_at,reviewed_at FROM credit_requests WHERE user_id=$1 ORDER BY id DESC LIMIT 50",[req.session.user.id]);
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id),amount:Number(x.amount)}))});
+});
+app.get("/api/admin/credit-requests",admin,async(req,res)=>{
+  const q=await pool.query("SELECT r.id,r.request_type,r.amount,r.note,r.status,r.created_at,u.username FROM credit_requests r JOIN users u ON u.id=r.user_id ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,r.id DESC LIMIT 200");
+  res.json({items:q.rows.map(x=>({...x,id:Number(x.id),amount:Number(x.amount)}))});
+});
+app.post("/api/admin/credit-requests/:id/review",admin,async(req,res)=>{
+  const id=Number(req.params.id), action=req.body.action;
+  if(!Number.isSafeInteger(id)||!["approve","reject"].includes(action)) return res.status(400).json({error:"Yêu cầu không hợp lệ"});
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const rq=await c.query("SELECT * FROM credit_requests WHERE id=$1 FOR UPDATE",[id]);
+    if(!rq.rowCount) throw Error("Không tìm thấy yêu cầu");
+    const r=rq.rows[0]; if(r.status!=="pending") throw Error("Yêu cầu đã được xử lý");
+    if(action==="approve"){
+      const uq=await c.query("SELECT id,coins FROM users WHERE id=$1 AND role='player' FOR UPDATE",[r.user_id]);
+      if(!uq.rowCount) throw Error("Không tìm thấy người chơi");
+      const delta=r.request_type==="claim"?Number(r.amount):-Number(r.amount), balance=Number(uq.rows[0].coins)+delta;
+      if(balance<0) throw Error("Người chơi không đủ xu để trả về hệ thống");
+      await c.query("UPDATE users SET coins=$1 WHERE id=$2",[balance,r.user_id]);
+      await c.query("INSERT INTO credit_logs(admin_id,user_id,amount,balance_after,note) VALUES($1,$2,$3,$4,$5)",[req.session.user.id,r.user_id,delta,balance,"Duyệt yêu cầu xu #"+id]);
+    }
+    await c.query("UPDATE credit_requests SET status=$1,reviewed_by=$2,reviewed_at=NOW() WHERE id=$3",[action==="approve"?"approved":"rejected",req.session.user.id,id]);
+    await c.query("COMMIT"); res.json({ok:true});
+  }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message});}finally{c.release();}
+});
 // Chỉ dùng xu ảo trong hệ thống, không có nạp/rút hay quy đổi tiền thật.
 app.post("/api/games/taixiu",auth,async(req,res)=>{
   const stake=Number(req.body.stake), choice=req.body.choice;
