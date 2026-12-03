@@ -47,7 +47,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{text-align:left;padding:10px;border-bottom:1px solid #38332a}
 th{color:var(--gold)}
 footer{text-align:center;color:#777;font-size:12px;padding:25px}
-@media(max-width:520px){header{padding:10px 12px}.logo{font-size:22px}main{padding:14px 10px}.hero{padding:20px 16px}}
+.member-card{background:linear-gradient(120deg,#30200b,#17120b 65%,#3b1015);border:1px solid #856321;border-radius:16px;padding:18px;margin-bottom:16px}.member-id{color:#e6c66e;font-size:13px}.member-balance{font-size:30px;font-weight:900;color:var(--gold);margin:6px 0 14px}.action-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.action-pair button{padding:14px 8px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:22px 0 12px}.section-title h2{margin:0;font-size:19px}.checkin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.day-tile{background:#201d17;border:1px solid #57451f;border-radius:10px;text-align:center;padding:12px 4px;font-size:12px;color:#ddd}.day-tile strong{display:block;color:var(--gold);font-size:16px;margin:5px 0}.day-tile.today{border-color:var(--gold);background:#392a0c}.task-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #38332a}.task-row:last-child{border-bottom:0}.task-row strong{display:block}.task-row small{color:#aaa}.task-reward{color:var(--gold);font-weight:800;white-space:nowrap}.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick-item{background:#211d16;border:1px solid #51401f;border-radius:12px;padding:14px 6px;text-align:center;cursor:pointer}.quick-item span{display:block;font-size:24px;margin-bottom:6px}.quick-item b{font-size:12px}.bottom-nav{display:flex;justify-content:space-around;gap:4px;position:sticky;bottom:0;background:#090909f2;border-top:1px solid #6c511e;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:4;margin:18px -10px -40px}.bottom-nav button{background:transparent;color:#ddd;padding:8px 5px;font-size:11px;flex:1}.bottom-nav button span{display:block;font-size:18px;margin-bottom:3px}@media(max-width:520px){.checkin-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{margin-left:-10px;margin-right:-10px}}@media(max-width:520px){header{padding:10px 12px}.logo{font-size:22px}main{padding:14px 10px}.hero{padding:20px 16px}}
 </style>
 </head>
 <body>
@@ -112,33 +112,60 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  </nav>
 
  <section id="lobby">
+  <div class="member-card">
+   <div class="row"><div><div class="member-id">TÀI KHOẢN THÀNH VIÊN</div><strong id="memberDisplay">LLWIN MEMBER</strong></div><div class="member-id">● ONLINE</div></div>
+   <div class="member-balance" id="homeBalance">0 xu</div>
+   <div class="action-pair">
+    <button onclick="showTab('deposit')">💳 NẠP TIỀN</button>
+    <button class="red" onclick="showTab('withdraw')">🏧 RÚT TIỀN</button>
+   </div>
+   <p class="muted" style="margin:12px 0 0">Ví điểm nội bộ · Không phải tiền mặt, không quy đổi hoặc rút thành tiền.</p>
+  </div>
+  <div class="panel">
+   <div class="section-title"><h2>🎁 Điểm danh mỗi ngày</h2><span class="muted">Quà tặng demo</span></div>
+   <p class="muted">Điểm danh minh họa theo ngày. Phần thưởng hiển thị không được cộng vào số dư.</p>
+   <div class="checkin-grid">
+    <div class="day-tile today">Ngày 1<strong>2</strong>Xu</div><div class="day-tile">Ngày 2<strong>6</strong>Xu</div>
+    <div class="day-tile">Ngày 3<strong>10</strong>Xu</div><div class="day-tile">Ngày 4<strong>18</strong>Xu</div>
+    <div class="day-tile">Ngày 5<strong>28</strong>Xu</div><div class="day-tile">Ngày 6<strong>38</strong>Xu</div>
+    <div class="day-tile">Ngày 7<strong>68</strong>Xu</div><div class="day-tile">Tân thủ<strong>88</strong>Xu</div>
+   </div>
+   <button style="width:100%;margin-top:12px" onclick="msg('Điểm danh hiện là nội dung trình diễn, chưa phát thưởng thật.','success')">ĐIỂM DANH (DEMO)</button>
+  </div>
+  <div class="panel">
+   <div class="section-title"><h2>🌟 Nhiệm vụ tân thủ</h2><span class="muted">Xem tất cả ›</span></div>
+   <div class="task-row"><div><strong>Đăng ký tài khoản</strong><small>Hoàn tất tạo tài khoản</small></div><span class="task-reward">+2 xu</span></div>
+   <div class="task-row"><div><strong>Xác minh SMS</strong><small>Chức năng minh họa</small></div><span class="task-reward">+10 xu</span></div>
+   <div class="task-row"><div><strong>Đăng ký nạp đầu</strong><small>Không áp dụng giao dịch thật</small></div><span class="task-reward">+10 xu</span></div>
+   <div class="task-row"><div><strong>Rút tiền lần đầu</strong><small>Không hỗ trợ rút tiền thật</small></div><span class="task-reward">+10 xu</span></div>
+   <div class="task-row"><div><strong>Liên kết hồ sơ</strong><small>Không yêu cầu thông tin ngân hàng thật</small></div><span class="task-reward">+8 xu</span></div>
+  </div>
+  <div class="panel">
+   <div class="section-title"><h2>⚡ Chức năng nhanh</h2></div>
+   <div class="quick-grid">
+    <div class="quick-item" onclick="showTab('history')"><span>📜</span><b>Lịch sử</b></div>
+    <div class="quick-item" onclick="showTab('credits')"><span>💰</span><b>Quản lý xu</b></div>
+    <div class="quick-item" onclick="showTab('bank')"><span>🏦</span><b>Liên kết NH</b></div>
+    <div class="quick-item" onclick="showTab('admin')"><span>🛡️</span><b>Quản trị</b></div>
+    <div class="quick-item" onclick="msg('Khu vực VIP đang được chuẩn bị.')"><span>👑</span><b>VIP</b></div>
+    <div class="quick-item" onclick="msg('Chức năng mời bạn đang được chuẩn bị.')"><span>🎉</span><b>Mời bạn</b></div>
+   </div>
+  </div>
+  <div class="section-title"><h2>🎲 Trò chơi</h2><span class="muted">Xem tất cả ›</span></div>
   <div class="grid">
-   <article class="game">
-    <div class="emoji">🎲</div>
-    <h3>Tài Xỉu</h3>
-    <p>Đoán tổng điểm ba xúc xắc. Chỉ dùng xu ảo.</p>
-    <button onclick="openGame()">Vào trò chơi</button>
-   </article>
-   <article class="game">
-    <div class="emoji">👥</div><h3>Phòng Tài Xỉu chung</h3>
-    <p>Chơi cùng người khác trong một ván chung, đồng hồ và kết quả do máy chủ điều khiển.</p>
-    <button onclick="openRoom()">Vào phòng chung</button>
-   </article>
-   <article class="game">
-    <div class="emoji">🃏</div>
-    <h3>Trò chơi thẻ</h3>
-    <p>Khu trò chơi đang được chuẩn bị.</p>
-    <button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button>
-   </article>
-   <article class="game">
-    <div class="emoji">🎯</div>
-    <h3>Thử thách</h3>
-    <p>Khu trò chơi giải trí.</p>
-    <button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button>
-   </article>
+   <article class="game"><div class="emoji">🎲</div><h3>Tài Xỉu</h3><p>Trò chơi giải trí sử dụng xu ảo nội bộ.</p><button onclick="openGame()">Vào trò chơi</button></article>
+   <article class="game"><div class="emoji">👥</div><h3>Phòng Tài Xỉu chung</h3><p>Chơi cùng người khác trong một ván chung.</p><button onclick="openRoom()">Vào phòng chung</button></article>
+   <article class="game"><div class="emoji">🃏</div><h3>Trò chơi thẻ</h3><p>Khu trò chơi đang được chuẩn bị.</p><button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button></article>
+   <article class="game"><div class="emoji">🎯</div><h3>Thử thách</h3><p>Khu trò chơi giải trí.</p><button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button></article>
+  </div>
+  <div class="bottom-nav">
+   <button onclick="showTab('lobby')"><span>🏠</span>Trang chủ</button>
+   <button onclick="showTab('credits')"><span>↩️</span>Hoàn trả</button>
+   <button onclick="msg('Khu khuyến mãi demo.')"><span>🎁</span>Khuyến mãi</button>
+   <button onclick="msg('Khu chăm sóc khách hàng đang được chuẩn bị.')"><span>🎧</span>CSKH</button>
+   <button onclick="showTab('bank')"><span>👤</span>Tôi</button>
   </div>
  </section>
-
  <section id="gameArea" class="panel hidden">
   <div class="row">
    <h2>Tài Xỉu</h2>
@@ -327,6 +354,8 @@ async function boot(){
  $("welcome").textContent=me.username;
  $("roleText").textContent=me.role==="admin"?"Quản trị viên":"Người chơi";
  $("coins").textContent=Number(me.coins).toLocaleString("vi-VN");
+ $("homeBalance").textContent=Number(me.coins).toLocaleString("vi-VN")+" xu";
+ $("memberDisplay").textContent="ID: "+me.username;
  $("adminTab").classList.toggle("hidden",me.role!=="admin");
  showTab("lobby");
 }
@@ -346,7 +375,7 @@ async function refreshRoom(){
  try{const d=await api("/api/rooms/"+activeRoom+"/state"),r=d.round;
  $("roomRoundInfo").textContent=r.status==="betting"?"Ván #"+r.id+" · ĐANG NHẬN CỬA":"VÁN #"+r.id+" · KẾT QUẢ: "+r.total+" · "+r.outcome.toUpperCase();
  $("roomCountdown").textContent=r.status==="betting"?r.secondsLeft+" giây":"Đã chốt";$("roomBetCount").textContent=r.betCount;$("coins").textContent=d.round.balance.toLocaleString("vi-VN");
- $("roomDice").textContent=r.dice?r.dice.map(n=>["","⚀","⚁","⚂","⚃","⚄","⚅"][n]).join("　"):"🎲　🎲　🎲";
+ $("roomDice").textContent=r.dice?r.dice.map(n=>["","⚀","⚁","⚂","⚃","⚄","⚅"][n]).join("　"):"🎲　🎲　🎲";$("homeBalance").textContent=Number(d.round.balance).toLocaleString("vi-VN")+" xu";
  $("roomMyBet").textContent=r.myBet?"Bạn đã đặt "+r.myBet.choice.toUpperCase()+" · "+Number(r.myBet.stake).toLocaleString("vi-VN")+" xu":"Bạn chưa đặt cửa trong ván này.";
  $("roomHistory").innerHTML=d.history.length?"<table><tr><th>Ván</th><th>Xúc xắc</th><th>Tổng</th><th>Kết quả</th></tr>"+d.history.map(x=>"<tr><td>#"+x.id+"</td><td>"+(x.dice||[]).join(" - ")+"</td><td>"+x.total+"</td><td>"+String(x.outcome).toUpperCase()+"</td></tr>").join("")+"</table>":"Chưa có kết quả.";
  }catch(e){$("roomRoundInfo").textContent=e.message;}
