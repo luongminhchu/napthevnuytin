@@ -49,6 +49,16 @@ async function initDb() {
       coins BIGINT NOT NULL DEFAULT 0 CHECK (coins >= 0),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS daily_checkins (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id),
+      checkin_date DATE NOT NULL,
+      streak_day INTEGER NOT NULL,
+      reward BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(user_id, checkin_date)
+    );
+    CREATE INDEX IF NOT EXISTS daily_checkins_user_date_idx ON daily_checkins(user_id, checkin_date DESC);
     CREATE TABLE IF NOT EXISTS credit_logs (
       id BIGSERIAL PRIMARY KEY,
       admin_id BIGINT NOT NULL REFERENCES users(id),
@@ -131,6 +141,50 @@ app.get("/api/me",auth,async(req,res)=>{
   const q=await pool.query("SELECT id,username,role,coins,is_locked FROM users WHERE id=$1",[req.session.user.id]);
   if(!q.rowCount){req.session.destroy(()=>{});return res.status(401).json({error:"Tài khoản không tồn tại"});}
   req.session.user=cleanUser(q.rows[0]); res.json({user:req.session.user});
+});
+// Daily login reward: once per Vietnam calendar day, paid as internal virtual points.
+app.get("/api/checkin",auth,async(req,res)=>{
+  try{
+    const q=await pool.query(`
+      WITH today AS (SELECT (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS d),
+      last_days AS (
+        SELECT checkin_date, streak_day, reward FROM daily_checkins
+        WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 30
+      )
+      SELECT
+        EXISTS(SELECT 1 FROM daily_checkins,today WHERE user_id=$1 AND checkin_date=today.d) AS checked_today,
+        COALESCE((SELECT streak_day FROM last_days WHERE checkin_date=(SELECT d FROM today)),0) AS today_streak,
+        COALESCE((SELECT streak_day FROM last_days WHERE checkin_date=(SELECT d-1 FROM today)),0) AS previous_streak,
+        (SELECT reward FROM last_days ORDER BY checkin_date DESC LIMIT 1) AS last_reward,
+        (SELECT coins FROM users WHERE id=$1) AS balance
+    `,[req.session.user.id]);
+    const x=q.rows[0];
+    const streak=x.checked_today?Number(x.today_streak):Number(x.previous_streak);
+    res.json({checkedToday:x.checked_today,streak,balance:Number(x.balance),lastReward:x.last_reward===null?null:Number(x.last_reward),rewards:[2,6,10,18,28,38,68]});
+  }catch(e){console.error(e);res.status(500).json({error:"Không tải được trạng thái điểm danh"});}
+});
+app.post("/api/checkin",auth,async(req,res)=>{
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    const day=await c.query("SELECT (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS d");
+    const today=day.rows[0].d;
+    const prev=await c.query("SELECT checkin_date,streak_day FROM daily_checkins WHERE user_id=$1 ORDER BY checkin_date DESC LIMIT 1 FOR UPDATE",[req.session.user.id]);
+    const prevDate=prev.rowCount?prev.rows[0].checkin_date:null;
+    const yesterday=await c.query("SELECT ($1::date - 1) AS d",[today]);
+    const streak=prevDate&&String(prevDate).slice(0,10)===String(yesterday.rows[0].d).slice(0,10)?(Number(prev.rows[0].streak_day)%7)+1:1;
+    const rewards=[2,6,10,18,28,38,68],reward=rewards[streak-1];
+    const inserted=await c.query("INSERT INTO daily_checkins(user_id,checkin_date,streak_day,reward) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,checkin_date) DO NOTHING RETURNING id",[req.session.user.id,today,streak,reward]);
+    if(!inserted.rowCount)throw Error("Hôm nay bạn đã điểm danh rồi, ngày mai quay lại nhé!");
+    const updated=await c.query("UPDATE users SET coins=coins+$1 WHERE id=$2 RETURNING coins",[reward,req.session.user.id]);
+    await c.query("INSERT INTO credit_logs(admin_id,user_id,amount,balance_after,note) VALUES($1,$2,$3,$4,$5)",[req.session.user.id,req.session.user.id,reward,Number(updated.rows[0].coins),"Thưởng điểm danh ngày "+String(today)]);
+    await c.query("COMMIT");
+    req.session.user.coins=Number(updated.rows[0].coins);
+    res.json({ok:true,reward,streak,balance:Number(updated.rows[0].coins),checkedToday:true});
+  }catch(e){
+    await c.query("ROLLBACK");
+    res.status(400).json({error:e.message});
+  }finally{c.release();}
 });
 app.get("/api/leaderboard",auth,async(req,res)=>{
   const q=await pool.query("SELECT username,coins FROM users WHERE role='player' ORDER BY coins DESC, created_at ASC LIMIT 20");
