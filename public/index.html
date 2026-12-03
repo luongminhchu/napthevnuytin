@@ -117,6 +117,11 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
     <button onclick="openGame()">Vào trò chơi</button>
    </article>
    <article class="game">
+    <div class="emoji">👥</div><h3>Phòng Tài Xỉu chung</h3>
+    <p>Chơi cùng người khác trong một ván chung, đồng hồ và kết quả do máy chủ điều khiển.</p>
+    <button onclick="openRoom()">Vào phòng chung</button>
+   </article>
+   <article class="game">
     <div class="emoji">🃏</div>
     <h3>Trò chơi thẻ</h3>
     <p>Khu trò chơi đang được chuẩn bị.</p>
@@ -148,6 +153,17 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div id="gameResult"></div>
  </section>
 
+ <section id="roomArea" class="panel hidden">
+  <div class="row"><h2>Phòng Tài Xỉu chung</h2><button class="secondary" onclick="showTab(&quot;lobby&quot;)">Quay lại sảnh</button></div>
+  <p class="muted">Mọi người cùng đặt cửa trong một ván. Máy chủ chốt cửa, tung xúc xắc và trả thưởng.</p>
+  <div class="notice" id="roomRoundInfo">Đang kết nối phòng...</div>
+  <div class="dice" id="roomDice">🎲 🎲 🎲</div>
+  <div class="row"><div><div class="muted">Thời gian còn lại</div><div class="balance" id="roomCountdown">--</div></div><div><div class="muted">Người đã đặt</div><div class="balance" id="roomBetCount">0</div></div></div>
+  <label>Mức xu</label><input id="roomStake" type="number" min="1" max="1000000" value="10">
+  <div class="grid"><button onclick="placeRoomBetTai()">ĐẶT TÀI</button><button class="red" onclick="placeRoomBetXiu()">ĐẶT XỈU</button></div>
+  <div id="roomMyBet" class="notice">Bạn chưa đặt cửa trong ván này.</div>
+  <h2 style="margin-top:20px">Kết quả gần đây</h2><div id="roomHistory" class="tablewrap"></div>
+ </section>
  <section id="history" class="panel hidden">
   <h2>Lịch sử chơi</h2>
   <div id="historyList" class="tablewrap"></div>
@@ -177,7 +193,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
 
 <script>
 const $=id=>document.getElementById(id);
-let me=null;
+let me=null,roomPoll=null,activeRoom=1;
 
 function msg(t,kind=""){
  const e=$("message");
@@ -245,7 +261,8 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea"].forEach(x=>$(x).classList.add("hidden"));
+ if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
   b.classList.toggle("active",b.dataset.tab===name)
@@ -254,6 +271,19 @@ function showTab(name){
  if(name==="credits")loadMyCreditRequests();
  if(name==="admin"&&me?.role==="admin")loadAdmin();
 }
+async function openRoom(){showTab("roomArea");await refreshRoom();if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(refreshRoom,2000);}
+async function refreshRoom(){
+ try{const d=await api("/api/rooms/"+activeRoom+"/state"),r=d.round;
+ $("roomRoundInfo").textContent=r.status==="betting"?"Ván #"+r.id+" · ĐANG NHẬN CỬA":"VÁN #"+r.id+" · KẾT QUẢ: "+r.total+" · "+r.outcome.toUpperCase();
+ $("roomCountdown").textContent=r.status==="betting"?r.secondsLeft+" giây":"Đã chốt";$("roomBetCount").textContent=r.betCount;$("coins").textContent=d.round.balance.toLocaleString("vi-VN");
+ $("roomDice").textContent=r.dice?r.dice.map(n=>["","⚀","⚁","⚂","⚃","⚄","⚅"][n]).join("　"):"🎲　🎲　🎲";
+ $("roomMyBet").textContent=r.myBet?"Bạn đã đặt "+r.myBet.choice.toUpperCase()+" · "+Number(r.myBet.stake).toLocaleString("vi-VN")+" xu":"Bạn chưa đặt cửa trong ván này.";
+ $("roomHistory").innerHTML=d.history.length?"<table><tr><th>Ván</th><th>Xúc xắc</th><th>Tổng</th><th>Kết quả</th></tr>"+d.history.map(x=>"<tr><td>#"+x.id+"</td><td>"+(x.dice||[]).join(" - ")+"</td><td>"+x.total+"</td><td>"+String(x.outcome).toUpperCase()+"</td></tr>").join("")+"</table>":"Chưa có kết quả.";
+ }catch(e){$("roomRoundInfo").textContent=e.message;}
+}
+async function placeRoomBet(choice){try{const d=await api("/api/rooms/"+activeRoom+"/bet",{method:"POST",body:JSON.stringify({choice,stake:Number($("roomStake").value)})});$("coins").textContent=Number(d.balance).toLocaleString("vi-VN");await refreshRoom();msg("Đặt cửa thành công.","success");}catch(e){msg(e.message,"error");await refreshRoom();}}
+function placeRoomBetTai(){placeRoomBet("tai")}
+function placeRoomBetXiu(){placeRoomBet("xiu")}
 function openGame(){
  showTab("gameArea");
  $("gameResult").textContent="";
