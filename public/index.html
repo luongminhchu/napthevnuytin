@@ -120,15 +120,16 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
    <p class="muted" style="margin:12px 0 0">Ví xu nội bộ · Gửi yêu cầu hoàn trả xu về hệ thống.</p>
   </div>
   <div class="panel">
-   <div class="section-title"><h2>🎁 Điểm danh mỗi ngày</h2><span class="muted">Quà tặng demo</span></div>
-   <p class="muted">Điểm danh minh họa theo ngày. Phần thưởng hiển thị không được cộng vào số dư.</p>
-   <div class="checkin-grid">
-    <div class="day-tile today">Ngày 1<strong>2</strong>Xu</div><div class="day-tile">Ngày 2<strong>6</strong>Xu</div>
+   <div class="section-title"><h2>🎁 Điểm danh mỗi ngày</h2><span class="muted" id="checkinStreak">Chuỗi: 0 ngày</span></div>
+   <p class="muted">Đăng nhập và điểm danh mỗi ngày để nhận xu thưởng trực tiếp vào ví. Mỗi tài khoản được nhận một lần mỗi ngày.</p>
+   <div class="checkin-grid" id="checkinDays">
+    <div class="day-tile">Ngày 1<strong>2</strong>Xu</div><div class="day-tile">Ngày 2<strong>6</strong>Xu</div>
     <div class="day-tile">Ngày 3<strong>10</strong>Xu</div><div class="day-tile">Ngày 4<strong>18</strong>Xu</div>
     <div class="day-tile">Ngày 5<strong>28</strong>Xu</div><div class="day-tile">Ngày 6<strong>38</strong>Xu</div>
-    <div class="day-tile">Ngày 7<strong>68</strong>Xu</div><div class="day-tile">Tân thủ<strong>88</strong>Xu</div>
+    <div class="day-tile">Ngày 7<strong>68</strong>Xu</div><div class="day-tile">Ngày mới<strong>2</strong>Xu</div>
    </div>
-   <button style="width:100%;margin-top:12px" onclick="msg('Điểm danh hiện là nội dung trình diễn, chưa phát thưởng thật.','success')">ĐIỂM DANH (DEMO)</button>
+   <div id="checkinStatus" class="notice" style="margin-top:12px">Đang tải trạng thái điểm danh...</div>
+   <button id="checkinButton" style="width:100%;margin-top:8px" onclick="dailyCheckin()">ĐIỂM DANH NHẬN XU</button>
   </div>
   <div class="panel">
    <div class="section-title"><h2>🌟 Nhiệm vụ tân thủ</h2><span class="muted">Xem tất cả ›</span></div>
@@ -308,9 +309,30 @@ function showTab(name){
  document.querySelectorAll(".tabs button").forEach(b=>
   b.classList.toggle("active",b.dataset.tab===name)
  );
- if(name==="history")loadHistory();
+ if(name==="lobby")loadCheckin();\n if(name==="history")loadHistory();
  if(name==="credits"){$("walletBalance").textContent=Number(me?.coins||0).toLocaleString("vi-VN")+" xu";loadMyCreditRequests();}
  if(name==="admin"&&me?.role==="admin")loadAdmin();
+}
+async function loadCheckin(){
+ try{
+  const d=await api("/api/checkin");
+  const day=d.checkedToday?d.streak:(d.streak%7)+1;
+  $("checkinStreak").textContent="Chuỗi: "+d.streak+" ngày";
+  $("checkinDays").innerHTML=d.rewards.map((v,i)=>"<div class='day-tile "+(i+1<=(d.checkedToday?d.streak:d.streak)?"today":"")+"'>Ngày "+(i+1)+"<strong>"+v+"</strong>Xu</div>").join("")+"<div class='day-tile'>Ngày mới<strong>"+d.rewards[0]+"</strong>Xu</div>";
+  $("checkinStatus").textContent=d.checkedToday?"Hôm nay đã điểm danh. Bạn đã nhận thưởng; ngày mai quay lại nhé.":"Hôm nay chưa điểm danh. Phần thưởng hôm nay: "+d.rewards[day-1]+" xu.";
+  $("checkinButton").disabled=d.checkedToday;
+  $("checkinButton").textContent=d.checkedToday?"ĐÃ ĐIỂM DANH HÔM NAY":"ĐIỂM DANH NHẬN "+d.rewards[day-1]+" XU";
+ }catch(e){$("checkinStatus").textContent=e.message;}
+}
+async function dailyCheckin(){
+ $("checkinButton").disabled=true;
+ try{
+  const d=await api("/api/checkin",{method:"POST",body:JSON.stringify({})});
+  $("coins").textContent=Number(d.balance).toLocaleString("vi-VN");
+  $("homeBalance").textContent=Number(d.balance).toLocaleString("vi-VN")+" xu";
+  await loadCheckin();
+  msg("Điểm danh thành công! Bạn nhận được "+d.reward+" xu. Chuỗi "+d.streak+" ngày.","success");
+ }catch(e){msg(e.message,"error");await loadCheckin();}
 }
 async function openRoom(){showTab("roomArea");await refreshRoom();if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(refreshRoom,2000);}
 async function refreshRoom(){
