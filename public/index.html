@@ -105,7 +105,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <nav class="tabs">
   <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
-  <button data-tab="credits" onclick="showTab('credits')">↩️ RÚT XU</button>
+  <button data-tab="credits" onclick="showTab('credits')">💰 NẠP / RÚT XU</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
 
@@ -198,19 +198,23 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  </section>
  <section id="credits" class="panel hidden">
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
-   <div><div class="muted">QUẢN LÝ SỐ DƯ</div><h2 style="margin:4px 0">↩️ HOÀN TRẢ XU</h2></div>
-   <span class="muted">VÍ XU NỘI BỘ</span>
+   <div><div class="muted">TRUNG TÂM VÍ THÀNH VIÊN</div><h2 style="margin:4px 0">💰 NẠP / RÚT XU</h2></div>
+   <span class="balance" id="walletBalance">0 xu</span>
   </div>
-  <p class="notice">Gửi yêu cầu hoàn trả xu về hệ thống. Admin sẽ kiểm tra số dư và xử lý yêu cầu. Xu là điểm ảo nội bộ, không phải tiền và không thể rút thành tiền mặt.</p>
-  <article class="game" style="max-width:620px;margin:16px auto;padding:20px">
-   <div class="emoji">🏧</div><h3 style="text-align:center">TẠO YÊU CẦU HOÀN TRẢ</h3>
-   <p class="muted" style="text-align:center">Nhập số xu bạn muốn trả lại ví hệ thống.</p>
-   <label>Số xu muốn hoàn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
-   <label>Ghi chú cho Admin</label><input id="withdrawNote" maxlength="200" placeholder="Nhập ghi chú (không bắt buộc)">
-   <button class="red" style="width:100%;margin-top:12px" onclick="sendCreditRequest('return')">GỬI YÊU CẦU HOÀN TRẢ</button>
-   <p class="muted" style="font-size:12px;margin:12px 0 0;text-align:center">Yêu cầu sẽ có trạng thái chờ duyệt, đã duyệt hoặc từ chối.</p>
-  </article>
-  <h2 style="margin-top:22px">LỊCH SỬ YÊU CẦU</h2><div id="myCreditRequests" class="tablewrap"></div>
+  <p class="notice">Xu là điểm ảo nội bộ. Nạp xu gửi yêu cầu cấp điểm để Admin duyệt; rút xu là hoàn trả điểm về hệ thống. Không nhận/chuyển tiền thật, không liên kết tài khoản ngân hàng và không quy đổi thành tiền mặt.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+   <article class="game" style="padding:20px"><div class="emoji">➕</div><h3>NẠP XU VÀO VÍ</h3>
+    <p>Gửi yêu cầu nhận xu nội bộ. Admin kiểm tra và duyệt trước khi số dư thay đổi.</p>
+    <label>Số xu muốn nạp</label><input id="depositAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
+    <label>Ghi chú</label><input id="depositNote" maxlength="200" placeholder="Ghi chú cho Admin (không bắt buộc)">
+    <button style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;claim&quot;)">GỬI YÊU CẦU NẠP XU</button></article>
+   <article class="game" style="padding:20px"><div class="emoji">↩️</div><h3>RÚT / HOÀN TRẢ XU</h3>
+    <p>Gửi yêu cầu hoàn trả xu ảo về hệ thống. Không có chức năng rút tiền về ngân hàng.</p>
+    <label>Số xu muốn hoàn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
+    <label>Ghi chú</label><input id="withdrawNote" maxlength="200" placeholder="Ghi chú cho Admin (không bắt buộc)">
+    <button class="red" style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;return&quot;)">GỬI YÊU CẦU RÚT XU</button></article>
+  </div>
+  <div class="panel" style="margin-top:16px"><h2>📋 LỊCH SỬ YÊU CẦU</h2><div id="myCreditRequests" class="tablewrap"></div></div>
  </section>
 
  <section id="admin" class="panel hidden">
@@ -305,7 +309,7 @@ function showTab(name){
   b.classList.toggle("active",b.dataset.tab===name)
  );
  if(name==="history")loadHistory();
- if(name==="credits")loadMyCreditRequests();
+ if(name==="credits"){$("walletBalance").textContent=Number(me?.coins||0).toLocaleString("vi-VN")+" xu";loadMyCreditRequests();}
  if(name==="admin"&&me?.role==="admin")loadAdmin();
 }
 async function openRoom(){showTab("roomArea");await refreshRoom();if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(refreshRoom,2000);}
@@ -390,7 +394,7 @@ async function sendCreditRequest(requestType){
  }catch(e){msg(e.message,"error")}
 }
 async function loadMyCreditRequests(){
- try{const d=await api("/api/credit-requests");const names={claim:"Yêu cầu cấp xu",return:"Hoàn trả xu về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
+ try{const d=await api("/api/credit-requests");const names={claim:"Nạp xu nội bộ",return:"Rút / hoàn trả xu"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
  $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
 }
 async function reviewCreditRequest(id,action){
