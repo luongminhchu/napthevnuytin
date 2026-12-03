@@ -169,13 +169,25 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div id="historyList" class="tablewrap"></div>
  </section>
  <section id="credits" class="panel hidden">
-  <h2>Yêu cầu xu ảo</h2>
-  <p class="muted">Chỉ là điểm nội bộ, không nhận tiền, không thanh toán và không quy đổi tiền thật.</p>
-  <label>Loại yêu cầu</label><select id="creditRequestType"><option value="claim">Xin Admin cấp xu</option><option value="return">Trả xu về hệ thống</option></select>
-  <label>Số xu</label><input id="creditRequestAmount" type="number" min="1" max="1000000" value="100">
-  <label>Ghi chú</label><input id="creditRequestNote" maxlength="200" placeholder="Lý do (không bắt buộc)">
-  <button onclick="sendCreditRequest()">GỬI YÊU CẦU</button>
-  <h2 style="margin-top:22px">Yêu cầu của tôi</h2><div id="myCreditRequests" class="tablewrap"></div>
+  <h2>NẠP / RÚT XU ẢO</h2>
+  <p class="notice">Khu vực mô phỏng bằng xu ảo. Không có chuyển khoản, thanh toán, tài khoản ngân hàng hoặc quy đổi ra tiền thật.</p>
+  <div class="grid">
+   <article class="game">
+    <div class="emoji">💰</div><h3>NẠP XU</h3>
+    <p>Gửi yêu cầu xin Admin cấp thêm xu ảo vào tài khoản.</p>
+    <label>Số xu muốn nạp</label><input id="depositAmount" type="number" min="1" max="1000000" value="100">
+    <label>Ghi chú</label><input id="depositNote" maxlength="200" placeholder="Ghi chú (không bắt buộc)">
+    <button onclick="sendCreditRequest('claim')">GỬI YÊU CẦU NẠP</button>
+   </article>
+   <article class="game">
+    <div class="emoji">🏧</div><h3>RÚT XU</h3>
+    <p>Gửi yêu cầu trả xu ảo về hệ thống. Không rút thành tiền mặt.</p>
+    <label>Số xu muốn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100">
+    <label>Ghi chú</label><input id="withdrawNote" maxlength="200" placeholder="Ghi chú (không bắt buộc)">
+    <button class="red" onclick="sendCreditRequest('return')">GỬI YÊU CẦU RÚT</button>
+   </article>
+  </div>
+  <h2 style="margin-top:22px">LỊCH SỬ YÊU CẦU</h2><div id="myCreditRequests" class="tablewrap"></div>
  </section>
 
  <section id="admin" class="panel hidden">
@@ -314,12 +326,19 @@ function escapeHtml(s){
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
-async function sendCreditRequest(){
- const amount=Number($("creditRequestAmount").value),requestType=$("creditRequestType").value,note=$("creditRequestNote").value;
- try{await api("/api/credit-requests",{method:"POST",body:JSON.stringify({requestType,amount,note})});$("creditRequestNote").value="";await loadMyCreditRequests();msg("Đã gửi yêu cầu, vui lòng chờ Admin duyệt.","success");}catch(e){msg(e.message,"error")}
+async function sendCreditRequest(requestType){
+ const isDeposit=requestType==="claim";
+ const amount=Number($(isDeposit?"depositAmount":"withdrawAmount").value);
+ const note=$(isDeposit?"depositNote":"withdrawNote").value;
+ try{
+  await api("/api/credit-requests",{method:"POST",body:JSON.stringify({requestType,amount,note})});
+  $(isDeposit?"depositNote":"withdrawNote").value="";
+  await loadMyCreditRequests();
+  msg(isDeposit?"Đã gửi yêu cầu nạp xu ảo, vui lòng chờ Admin duyệt.":"Đã gửi yêu cầu trả xu ảo về hệ thống, vui lòng chờ Admin duyệt.","success");
+ }catch(e){msg(e.message,"error")}
 }
 async function loadMyCreditRequests(){
- try{const d=await api("/api/credit-requests");const names={claim:"Xin cấp xu",return:"Trả xu về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
+ try{const d=await api("/api/credit-requests");const names={claim:"Nạp xu ảo",return:"Rút xu ảo (trả về hệ thống)"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
  $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
 }
 async function reviewCreditRequest(id,action){
@@ -360,7 +379,7 @@ async function loadAdmin(){
    <td>${x.balance_after}</td>
    <td>${escapeHtml(x.note)}</td>
    </tr>`).join("")}</table>`:"Chưa có giao dịch cấp xu.";
-  $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Xin cấp":"Trả về")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
+  $("creditRequestsAdmin").innerHTML=r.items.length?"<table><tr><th>Người chơi</th><th>Loại</th><th>Số xu</th><th>Ghi chú</th><th>Trạng thái</th><th>Xử lý</th></tr>"+r.items.map(x=>"<tr><td>"+escapeHtml(x.username)+"</td><td>"+(x.request_type==="claim"?"Nạp xu ảo":"Rút xu ảo")+"</td><td>"+x.amount+"</td><td>"+escapeHtml(x.note||"")+"</td><td>"+x.status+"</td><td>"+(x.status==="pending"?"<button onclick=\"reviewCreditRequest("+x.id+",&quot;approve&quot;)\">Duyệt</button> <button class=\"red\" onclick=\"reviewCreditRequest("+x.id+",&quot;reject&quot;)\">Từ chối</button>":"—")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu.";
  }catch(e){msg(e.message,"error")}
 }
 async function toggleUserLock(id,locked){
