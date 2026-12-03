@@ -156,6 +156,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
    <article class="game"><div class="emoji">👥</div><h3>Phòng Tài Xỉu chung</h3><p>Chơi cùng người khác trong một ván chung.</p><button onclick="openRoom()">Vào phòng chung</button></article>
    <article class="game"><div class="emoji">🃏</div><h3>Trò chơi thẻ</h3><p>Khu trò chơi đang được chuẩn bị.</p><button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button></article>
    <article class="game"><div class="emoji">🎯</div><h3>Thử thách</h3><p>Khu trò chơi giải trí.</p><button class="secondary" onclick="msg('Trò chơi đang được bổ sung.')">Sắp ra mắt</button></article>
+   <article class="game"><div class="emoji">🎰</div><h3>Nổ Hũ</h3><p>Máy quay miễn phí, không đặt cược và không đổi thưởng.</p><button onclick="openSlot()">QUAY NGAY</button></article>
   </div>
   <div class="bottom-nav">
    <button onclick="showTab('lobby')"><span>🏠</span>Trang chủ</button>
@@ -192,6 +193,18 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div class="grid"><button onclick="placeRoomBetTai()">ĐẶT TÀI</button><button class="red" onclick="placeRoomBetXiu()">ĐẶT XỈU</button></div>
   <div id="roomMyBet" class="notice">Bạn chưa đặt cửa trong ván này.</div>
   <h2 style="margin-top:20px">Kết quả gần đây</h2><div id="roomHistory" class="tablewrap"></div>
+ </section>
+
+ <section id="slotArea" class="panel hidden">
+  <div class="row"><h2>🎰 NỔ HŨ VUI VẺ</h2><button class="secondary" onclick="showTab('lobby')">Quay lại</button></div>
+  <p class="muted">Vòng quay giải trí miễn phí. Không sử dụng xu, không đặt cược, không có tiền thưởng hoặc quy đổi.</p>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;background:linear-gradient(145deg,#3b2507,#17110a);border:2px solid #bd8b2d;border-radius:16px;padding:12px;margin:18px 0">
+   <div id="slot1" style="background:#fff4d6;color:#241605;border-radius:10px;min-height:100px;display:grid;place-items:center;font-size:clamp(38px,12vw,64px)">🍒</div>
+   <div id="slot2" style="background:#fff4d6;color:#241605;border-radius:10px;min-height:100px;display:grid;place-items:center;font-size:clamp(38px,12vw,64px)">⭐</div>
+   <div id="slot3" style="background:#fff4d6;color:#241605;border-radius:10px;min-height:100px;display:grid;place-items:center;font-size:clamp(38px,12vw,64px)">💎</div>
+  </div>
+  <button id="spinButton" style="width:100%;font-size:17px;padding:15px" onclick="spinSlot()">🎰 QUAY MIỄN PHÍ</button>
+  <div id="slotResult" class="notice" style="text-align:center;margin-top:12px">Nhấn QUAY MIỄN PHÍ để bắt đầu.</div>
  </section>
  <section id="history" class="panel hidden">
   <h2>Lịch sử chơi</h2>
@@ -303,7 +316,7 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea","roomArea","credits"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea","credits","slotArea"].forEach(x=>$(x).classList.add("hidden"));
  if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
@@ -421,6 +434,30 @@ async function loadMyCreditRequests(){
 }
 async function reviewCreditRequest(id,action){
  try{await api("/api/admin/credit-requests/"+id+"/review",{method:"POST",body:JSON.stringify({action})});await loadAdmin();await boot();showTab("admin");msg("Đã xử lý yêu cầu.","success");}catch(e){msg(e.message,"error")}
+}
+
+function openSlot(){showTab("slotArea");}
+const slotSymbols=["🍒","🍋","🍉","⭐","🔔","💎","7️⃣"];
+let slotBusy=false;
+function spinSlot(){
+ if(slotBusy)return;
+ slotBusy=true;
+ const btn=$("spinButton"),result=$("slotResult");
+ btn.disabled=true;result.textContent="Đang quay...";
+ let ticks=0;
+ const timer=setInterval(()=>{
+  ["slot1","slot2","slot3"].forEach(id=>$(id).textContent=slotSymbols[Math.floor(Math.random()*slotSymbols.length)]);
+  ticks++;
+  if(ticks>=18){
+   clearInterval(timer);
+   const values=[1,2,3].map(()=>slotSymbols[Math.floor(Math.random()*slotSymbols.length)]);
+   ["slot1","slot2","slot3"].forEach((id,i)=>$(id).textContent=values[i]);
+   const same=values.every(v=>v===values[0]);
+   result.textContent=same?"🎉 Bộ ba trùng nhau! Chúc mừng bạn!":"✨ Cảm ơn bạn đã chơi. Thử lại nếu thích nhé!";
+   result.className="notice "+(same?"success":"");
+   btn.disabled=false;slotBusy=false;
+  }
+ },90);
 }
 async function loadHistory(){
  try{
