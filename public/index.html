@@ -214,23 +214,23 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  </section>
  <section id="credits" class="panel hidden">
   <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
-   <div><div class="muted">TRUNG TÂM VÍ THÀNH VIÊN</div><h2 style="margin:4px 0">💰 NẠP / RÚT XU</h2></div>
+   <div><div class="muted">TRUNG TÂM VÍ THÀNH VIÊN</div><h2 style="margin:4px 0">💰 QUẢN LÝ SỐ DƯ ĐIỂM</h2></div>
    <span class="balance" id="walletBalance">0 xu</span>
   </div>
-  <p class="notice">Xu là điểm ảo nội bộ. Nạp xu gửi yêu cầu cấp điểm để Admin duyệt; rút xu là hoàn trả điểm về hệ thống. Không nhận/chuyển tiền thật, không liên kết tài khoản ngân hàng và không quy đổi thành tiền mặt.</p>
+  <p class="notice">Đây là điểm thưởng nội bộ, không phải tiền. Gửi yêu cầu sẽ tạo phiếu để Admin xem xét; số dư chỉ thay đổi sau khi được duyệt. Không chuyển khoản, không nạp/rút tiền mặt và không quy đổi thành tiền thật.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
-   <article class="game" style="padding:20px"><div class="emoji">➕</div><h3>NẠP XU VÀO VÍ</h3>
-    <p>Gửi yêu cầu nhận xu nội bộ. Admin kiểm tra và duyệt trước khi số dư thay đổi.</p>
-    <label>Số xu muốn nạp</label><input id="depositAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
-    <label>Ghi chú</label><input id="depositNote" maxlength="200" placeholder="Ghi chú cho Admin (không bắt buộc)">
-    <button style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;claim&quot;)">GỬI YÊU CẦU NẠP XU</button></article>
-   <article class="game" style="padding:20px"><div class="emoji">↩️</div><h3>RÚT / HOÀN TRẢ XU</h3>
-    <p>Gửi yêu cầu hoàn trả xu ảo về hệ thống. Không có chức năng rút tiền về ngân hàng.</p>
-    <label>Số xu muốn hoàn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
-    <label>Ghi chú</label><input id="withdrawNote" maxlength="200" placeholder="Ghi chú cho Admin (không bắt buộc)">
-    <button class="red" style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;return&quot;)">GỬI YÊU CẦU RÚT XU</button></article>
+   <article class="game" style="padding:20px"><div class="emoji">➕</div><h3>➕ NHẬN ĐIỂM THƯỞNG</h3>
+    <p>Gửi yêu cầu xin cấp điểm thưởng cho tài khoản. Admin kiểm tra trước khi cộng vào số dư.</p>
+    <label>Số điểm muốn nhận</label><input id="depositAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
+    <label>Lời nhắn cho Admin</label><input id="depositNote" maxlength="200" placeholder="Lý do xin cấp điểm (không bắt buộc)">
+    <button style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;claim&quot;)">GỬI YÊU CẦU NHẬN ĐIỂM</button></article>
+   <article class="game" style="padding:20px"><div class="emoji">↩️</div><h3>↩️ TRẢ ĐIỂM VỀ HỆ THỐNG</h3>
+    <p>Gửi yêu cầu trừ điểm khỏi số dư và trả lại hệ thống. Admin sẽ kiểm tra số dư trước khi duyệt.</p>
+    <label>Số điểm muốn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
+    <label>Lời nhắn cho Admin</label><input id="withdrawNote" maxlength="200" placeholder="Lý do trả điểm (không bắt buộc)">
+    <button class="red" style="width:100%;margin-top:10px" onclick="sendCreditRequest(&quot;return&quot;)">GỬI YÊU CẦU TRẢ ĐIỂM</button></article>
   </div>
-  <div class="panel" style="margin-top:16px"><h2>📋 LỊCH SỬ YÊU CẦU</h2><div id="myCreditRequests" class="tablewrap"></div></div>
+  <div class="panel" style="margin-top:16px"><h2>📋 LỊCH SỬ PHIẾU ĐIỂM</h2><div id="myCreditRequests" class="tablewrap"></div></div>
  </section>
 
  <section id="cards" class="panel hidden">
@@ -445,11 +445,11 @@ async function sendCreditRequest(requestType){
   await api("/api/credit-requests",{method:"POST",body:JSON.stringify({requestType,amount,note})});
   $(isDeposit?"depositNote":"withdrawNote").value="";
   await loadMyCreditRequests();
-  msg(isDeposit?"Đã gửi yêu cầu nạp xu, vui lòng chờ Admin duyệt.":"Đã gửi yêu cầu rút xu về hệ thống, vui lòng chờ Admin duyệt.","success");
+  msg(isDeposit?"Đã gửi phiếu xin cấp điểm. Số dư sẽ thay đổi sau khi Admin duyệt.":"Đã gửi phiếu trả điểm. Số dư sẽ thay đổi sau khi Admin duyệt.","success");
  }catch(e){msg(e.message,"error")}
 }
 async function loadMyCreditRequests(){
- try{const d=await api("/api/credit-requests");const names={claim:"Nạp xu nội bộ",return:"Rút / hoàn trả xu"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
+ try{const d=await api("/api/credit-requests");const names={claim:"Xin cấp điểm",return:"Trả điểm về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
  $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
 }
 async function reviewCreditRequest(id,action){
