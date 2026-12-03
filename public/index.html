@@ -261,7 +261,7 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea","roomArea"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea","credits"].forEach(x=>$(x).classList.add("hidden"));
  if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
