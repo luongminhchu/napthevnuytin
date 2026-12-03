@@ -105,7 +105,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
  <nav class="tabs">
   <button class="active" data-tab="lobby" onclick="showTab('lobby')">Sảnh trò chơi</button>
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
-  <button data-tab="credits" onclick="showTab('credits')">💰 NẠP / RÚT XU</button>
+  <button data-tab="credits" onclick="showTab('credits')">↩️ RÚT XU</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
 
@@ -114,10 +114,10 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
    <div class="row"><div><div class="member-id">TÀI KHOẢN THÀNH VIÊN</div><strong id="memberDisplay">LLWIN MEMBER</strong></div><div class="member-id">● ONLINE</div></div>
    <div class="member-balance" id="homeBalance">0 xu</div>
    <div class="action-pair">
-    <button onclick="showTab('credits')">💰 NẠP XU</button>
+    <button onclick="showTab('credits')">↩️ RÚT XU</button>
     <button class="red" onclick="showTab('credits')">↩️ RÚT XU</button>
    </div>
-   <p class="muted" style="margin:12px 0 0">Ví xu nội bộ · Mọi yêu cầu nạp/rút xu đều được Admin xét duyệt.</p>
+   <p class="muted" style="margin:12px 0 0">Ví xu nội bộ · Gửi yêu cầu hoàn trả xu về hệ thống.</p>
   </div>
   <div class="panel">
    <div class="section-title"><h2>🎁 Điểm danh mỗi ngày</h2><span class="muted">Quà tặng demo</span></div>
@@ -134,8 +134,8 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
    <div class="section-title"><h2>🌟 Nhiệm vụ tân thủ</h2><span class="muted">Xem tất cả ›</span></div>
    <div class="task-row"><div><strong>Đăng ký tài khoản</strong><small>Hoàn tất tạo tài khoản</small></div><span class="task-reward">+2 xu</span></div>
    <div class="task-row"><div><strong>Xác minh SMS</strong><small>Chức năng minh họa</small></div><span class="task-reward">+10 xu</span></div>
-   <div class="task-row"><div><strong>Đăng ký nạp đầu</strong><small>Không áp dụng giao dịch thật</small></div><span class="task-reward">+10 xu</span></div>
-   <div class="task-row"><div><strong>Rút tiền lần đầu</strong><small>Không hỗ trợ rút tiền thật</small></div><span class="task-reward">+10 xu</span></div>
+   
+   
    <div class="task-row"><div><strong>Liên kết hồ sơ</strong><small>Không yêu cầu thông tin ngân hàng thật</small></div><span class="task-reward">+8 xu</span></div>
   </div>
   <div class="panel">
@@ -143,7 +143,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
    <div class="quick-grid">
     <div class="quick-item" onclick="showTab('history')"><span>📜</span><b>Lịch sử</b></div>
     <div class="quick-item" onclick="showTab('credits')"><span>💰</span><b>Quản lý xu</b></div>
-    <div class="quick-item" onclick="showTab('credits')"><span>💰</span><b>Nạp / Rút xu</b></div>
+    <div class="quick-item" onclick="showTab('credits')"><span>💰</span><b>Hoàn trả xu</b></div>
     <div class="quick-item" onclick="showTab('admin')"><span>🛡️</span><b>Quản trị</b></div>
     <div class="quick-item" onclick="msg('Khu vực VIP đang được chuẩn bị.')"><span>👑</span><b>VIP</b></div>
     <div class="quick-item" onclick="msg('Chức năng mời bạn đang được chuẩn bị.')"><span>🎉</span><b>Mời bạn</b></div>
@@ -197,33 +197,19 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <div id="historyList" class="tablewrap"></div>
  </section>
  <section id="credits" class="panel hidden">
-  <h2>NẠP / RÚT XU</h2>
-  <p class="notice">Yêu cầu nạp hoặc rút xu được lưu trên máy chủ và hiển thị trong lịch sử. Admin sẽ kiểm tra rồi duyệt hoặc từ chối. Xu chỉ dùng nội bộ, không phải tiền thật.</p>
-  <section class="game" style="margin:14px 0">
-   <div class="row"><h3>🏦 NẠP QUA AGRIBANK · BẢN MÔ PHỎNG</h3><span class="muted">KHÔNG GIAO DỊCH THẬT</span></div>
-   <p class="muted">Khu vực minh họa cho bài tập. Không có QR thanh toán, không gửi lệnh đến ngân hàng và không xác nhận tiền đã chuyển.</p>
-   <label>Số tiền minh họa</label>
-   <select id="mockTransferAmount"><option value="50000">50.000₫</option><option value="100000">100.000₫</option><option value="500000">500.000₫</option><option value="1000000">1.000.000₫</option></select>
-   <button type="button" onclick="showMockTransfer()">TẠO THÔNG TIN CHUYỂN KHOẢN MẪU</button>
-   <div id="mockTransferResult" class="hidden notice" style="margin-top:12px"></div>
-   <p class="muted">Thông tin ngân hàng thật không được hiển thị trong bản mô phỏng. Để nạp xu nội bộ, hãy dùng chức năng gửi yêu cầu bên dưới.</p>
-  </section>
-  <div class="grid">
-   <article class="game">
-    <div class="emoji">💰</div><h3>NẠP XU</h3>
-    <p>Gửi yêu cầu cấp xu vào tài khoản. Xu chỉ được cộng sau khi Admin duyệt.</p>
-    <label>Số xu muốn nạp</label><input id="depositAmount" type="number" min="1" max="1000000" value="100">
-    <label>Ghi chú</label><input id="depositNote" maxlength="200" placeholder="Ghi chú (không bắt buộc)">
-    <button onclick="sendCreditRequest('claim')">GỬI YÊU CẦU NẠP XU</button>
-   </article>
-   <article class="game">
-    <div class="emoji">🏧</div><h3>RÚT XU</h3>
-    <p>Gửi yêu cầu trả xu về hệ thống. Admin kiểm tra số dư trước khi duyệt.</p>
-    <label>Số xu muốn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100">
-    <label>Ghi chú</label><input id="withdrawNote" maxlength="200" placeholder="Ghi chú (không bắt buộc)">
-    <button class="red" onclick="sendCreditRequest('return')">GỬI YÊU CẦU RÚT XU</button>
-   </article>
+  <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
+   <div><div class="muted">QUẢN LÝ SỐ DƯ</div><h2 style="margin:4px 0">↩️ HOÀN TRẢ XU</h2></div>
+   <span class="muted">VÍ XU NỘI BỘ</span>
   </div>
+  <p class="notice">Gửi yêu cầu hoàn trả xu về hệ thống. Admin sẽ kiểm tra số dư và xử lý yêu cầu. Xu là điểm ảo nội bộ, không phải tiền và không thể rút thành tiền mặt.</p>
+  <article class="game" style="max-width:620px;margin:16px auto;padding:20px">
+   <div class="emoji">🏧</div><h3 style="text-align:center">TẠO YÊU CẦU HOÀN TRẢ</h3>
+   <p class="muted" style="text-align:center">Nhập số xu bạn muốn trả lại ví hệ thống.</p>
+   <label>Số xu muốn hoàn trả</label><input id="withdrawAmount" type="number" min="1" max="1000000" value="100" inputmode="numeric">
+   <label>Ghi chú cho Admin</label><input id="withdrawNote" maxlength="200" placeholder="Nhập ghi chú (không bắt buộc)">
+   <button class="red" style="width:100%;margin-top:12px" onclick="sendCreditRequest('return')">GỬI YÊU CẦU HOÀN TRẢ</button>
+   <p class="muted" style="font-size:12px;margin:12px 0 0;text-align:center">Yêu cầu sẽ có trạng thái chờ duyệt, đã duyệt hoặc từ chối.</p>
+  </article>
   <h2 style="margin-top:22px">LỊCH SỬ YÊU CẦU</h2><div id="myCreditRequests" class="tablewrap"></div>
  </section>
 
@@ -404,7 +390,7 @@ async function sendCreditRequest(requestType){
  }catch(e){msg(e.message,"error")}
 }
 async function loadMyCreditRequests(){
- try{const d=await api("/api/credit-requests");const names={claim:"Nạp xu",return:"Rút xu (trả về hệ thống)"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
+ try{const d=await api("/api/credit-requests");const names={claim:"Yêu cầu cấp xu",return:"Hoàn trả xu về hệ thống"},states={pending:"Đang chờ",approved:"Đã duyệt",rejected:"Từ chối"};
  $("myCreditRequests").innerHTML=d.items.length?"<table><tr><th>Loại</th><th>Số xu</th><th>Trạng thái</th><th>Ghi chú</th></tr>"+d.items.map(x=>"<tr><td>"+names[x.request_type]+"</td><td>"+x.amount+"</td><td>"+states[x.status]+"</td><td>"+escapeHtml(x.note||"")+"</td></tr>").join("")+"</table>":"Chưa có yêu cầu nào.";}catch(e){msg(e.message,"error")}
 }
 async function reviewCreditRequest(id,action){
