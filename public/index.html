@@ -106,6 +106,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
   <button data-tab="history" onclick="showTab('history')">Lịch sử</button>
   <button data-tab="deposit" onclick="showTab('deposit')">💳 NẠP TIỀN</button>
   <button data-tab="withdraw" onclick="showTab('withdraw')">🏧 RÚT TIỀN</button>
+  <button data-tab="bank" onclick="showTab('bank')">🏦 LIÊN KẾT NGÂN HÀNG</button>
   <button data-tab="credits" onclick="showTab('credits')">Xu ảo</button>
   <button id="adminTab" class="hidden" data-tab="admin" onclick="showTab('admin')">Quản trị</button>
  </nav>
@@ -202,6 +203,26 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
    <article class="game">
     <div class="emoji">🧾</div><h3>Lịch sử yêu cầu</h3>
     <p id="demoPaymentHistory">Chưa có yêu cầu demo nào.</p>
+   </article>
+  </div>
+ </section>
+ <section id="bank" class="panel hidden">
+  <div class="row"><h2>🏦 LIÊN KẾT NGÂN HÀNG</h2><button class="secondary" onclick="showTab('lobby')">Quay lại</button></div>
+  <div class="notice">GIAO DIỆN DEMO: không kết nối ngân hàng, không xác minh danh tính và không lưu hoặc gửi thông tin tài khoản thật. Chỉ sử dụng dữ liệu giả để trình bày.</div>
+  <div class="grid">
+   <article class="game">
+    <div class="emoji">🔐</div><h3>Thêm ngân hàng (mẫu)</h3>
+    <label>Ngân hàng</label>
+    <select id="demoBankName"><option value="">Chọn ngân hàng minh họa</option><option>Vietcombank (DEMO)</option><option>Techcombank (DEMO)</option><option>BIDV (DEMO)</option><option>MB Bank (DEMO)</option><option>ACB (DEMO)</option></select>
+    <label>Tên chủ tài khoản (mẫu)</label><input id="demoBankOwner" value="NGUYEN VAN A - DEMO" readonly>
+    <label>Số tài khoản (mẫu)</label><input id="demoBankNumber" value="0000 0000 0000" readonly>
+    <button onclick="simulateBankLink()">LIÊN KẾT TÀI KHOẢN DEMO</button>
+   </article>
+   <article class="game">
+    <div class="emoji">💳</div><h3>Tài khoản đã liên kết</h3>
+    <div id="demoBankStatus" class="notice">Chưa có tài khoản demo nào được liên kết.</div>
+    <button class="secondary" onclick="removeDemoBank()">HỦY LIÊN KẾT DEMO</button>
+    <p class="muted">Thông tin trên hoàn toàn giả lập, không dùng để nhận hoặc chuyển tiền.</p>
    </article>
   </div>
  </section>
@@ -310,7 +331,7 @@ async function boot(){
  showTab("lobby");
 }
 function showTab(name){
- ["lobby","history","admin","gameArea","roomArea","credits","deposit","withdraw"].forEach(x=>$(x).classList.add("hidden"));
+ ["lobby","history","admin","gameArea","roomArea","credits","deposit","withdraw","bank"].forEach(x=>$(x).classList.add("hidden"));
  if(name!=="roomArea"&&roomPoll){clearInterval(roomPoll);roomPoll=null;}
  $(name).classList.remove("hidden");
  document.querySelectorAll(".tabs button").forEach(b=>
@@ -362,6 +383,19 @@ function escapeHtml(s){
  return String(s).replace(/[&<>"']/g,c=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
+}
+function simulateBankLink(){
+ const bank=$("demoBankName").value;
+ if(!bank){msg("Hãy chọn ngân hàng minh họa.","error");return;}
+ $("demoBankStatus").textContent=bank+" · NGUYEN VAN A · **** **** 0000 · ĐÃ LIÊN KẾT (DEMO)";
+ $("demoBankStatus").className="notice success";
+ msg("Đã mô phỏng liên kết ngân hàng. Không có tài khoản thật được kết nối.","success");
+}
+function removeDemoBank(){
+ $("demoBankStatus").textContent="Chưa có tài khoản demo nào được liên kết.";
+ $("demoBankStatus").className="notice";
+ $("demoBankName").value="";
+ msg("Đã hủy liên kết demo.","success");
 }
 function demoPaymentNotice(kind){
  const amount=Number($(kind==="nạp tiền"?"demoDepositAmount":"demoWithdrawAmount").value);
