@@ -262,10 +262,11 @@ app.get("/api/rooms/:id/state",auth,async(req,res)=>{
     const room=await c.query("SELECT id,name FROM game_rooms WHERE id=$1",[roomId]);if(!room.rowCount)throw Error("Không tìm thấy phòng");
     const round=await getOrCreateRoomRound(c,roomId);
     const count=await c.query("SELECT COUNT(*)::int AS count FROM room_bets WHERE round_id=$1",[round.id]);
+    const wallet=await c.query("SELECT coins FROM users WHERE id=$1",[req.session.user.id]);
     const myBet=await c.query("SELECT choice,stake FROM room_bets WHERE round_id=$1 AND user_id=$2",[round.id,req.session.user.id]);
     const history=await c.query("SELECT id,total,outcome,dice,settled_at FROM room_rounds WHERE room_id=$1 AND status='settled' ORDER BY id DESC LIMIT 8",[roomId]);
     await c.query("COMMIT");
-    res.json({room:room.rows[0],round:{id:Number(round.id),status:round.status,endsAt:round.ends_at,secondsLeft:Math.max(0,Math.ceil((new Date(round.ends_at).getTime()-Date.now())/1000)),dice:round.dice,total:round.total,outcome:round.outcome,betCount:count.rows[0].count,myBet:myBet.rows[0]||null},history:history.rows.map(x=>({...x,id:Number(x.id)}))});
+    res.json({room:room.rows[0],round:{id:Number(round.id),status:round.status,endsAt:round.ends_at,secondsLeft:Math.max(0,Math.ceil((new Date(round.ends_at).getTime()-Date.now())/1000)),dice:round.dice,total:round.total,outcome:round.outcome,betCount:count.rows[0].count,balance:Number(wallet.rows[0].coins),myBet:myBet.rows[0]||null},history:history.rows.map(x=>({...x,id:Number(x.id)}))});
   }catch(e){await c.query("ROLLBACK");res.status(400).json({error:e.message});}finally{c.release();}
 });
 app.post("/api/rooms/:id/bet",auth,async(req,res)=>{
