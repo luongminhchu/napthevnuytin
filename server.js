@@ -56,6 +56,7 @@ async function initDb(){
  await pool.query("UPDATE shop_settings SET setting_value='' WHERE setting_key='bank_name' AND setting_value='Agribank'");
  for(const item of catalogDefaults)await pool.query("INSERT INTO service_catalog(sku,service_type,title,price) VALUES($1,$2,$3,$4) ON CONFLICT(sku) DO NOTHING",item);
  await pool.query("UPDATE service_catalog SET active=FALSE WHERE sku IN ('lq_custom','fc_custom')");
+ await pool.query("UPDATE service_catalog SET active=FALSE WHERE service_type IN ('pubg_mobile','delta_force','tocchien','roblox') OR price<=0");
  await pool.query("UPDATE service_catalog SET active=FALSE WHERE sku IN ('ff_100','ff_210','ff_530','ff_1080','ff_2200')");
  const a=await pool.query("SELECT id FROM users WHERE username=$1",[ADMIN_USERNAME]),hash=await bcrypt.hash(ADMIN_PASSWORD,12);
  if(a.rowCount)await pool.query("UPDATE users SET role='admin',password_hash=$1 WHERE username=$2",[hash,ADMIN_USERNAME]);
